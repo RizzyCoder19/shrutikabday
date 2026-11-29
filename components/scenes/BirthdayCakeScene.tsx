@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { Starfield } from "@/components/animations/Starfield";
 import { CandleSmoke } from "@/components/animations/CandleSmoke";
@@ -8,45 +8,85 @@ import { CakeCelebration } from "@/components/animations/CakeCelebration";
 import { useExperienceStore } from "@/state/experience-store";
 import { audioSynth } from "@/lib/audio/audio-synthesizer";
 import { musicCueManager } from "@/lib/audio/music-cue-manager";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Wind } from "lucide-react";
+
+type CakeStage = "reveal" | "candles" | "wish" | "celebration";
+
+const CANDLES = [
+  { id: 0, left: 68, top: 378, height: 31, dropDelay: "4.0s", lightAtMs: 4650, chimeHz: 523.25 },
+  { id: 1, left: 100, top: 373, height: 37, dropDelay: "4.25s", lightAtMs: 5150, chimeHz: 587.33 },
+  { id: 2, left: 132, top: 378, height: 31, dropDelay: "4.5s", lightAtMs: 5650, chimeHz: 659.25 },
+] as const;
 
 export function BirthdayCakeScene() {
   const transitionTo = useExperienceStore((s) => s.transitionTo);
   const soundEnabled = useExperienceStore((s) => s.soundEnabled);
-  const [flameLit, setFlameLit] = useState(true);
-  const [blownOut, setBlownOut] = useState(false);
-  const [exiting, setExiting] = useState(false);
-  const [wishVisible, setWishVisible] = useState(false);
-  const [candleHintVisible, setCandleHintVisible] = useState(false);
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
 
+  const [stage, setStage] = useState<CakeStage>("reveal");
+  const [litCandles, setLitCandles] = useState<[boolean, boolean, boolean]>([false, false, false]);
+  const [blownOut, setBlownOut] = useState(false);
+  const [isHoldingBlow, setIsHoldingBlow] = useState(false);
+  const [blowProgress, setBlowProgress] = useState(0);
+  const [exiting, setExiting] = useState(false);
+  const [stageRevealed, setStageRevealed] = useState(false);
+
+  const holdRafRef = useRef<number>(0);
+  const holdStartRef = useRef<number>(0);
+  const celebrationTriggeredRef = useRef(false);
+
+  // Stage 1 -> Stage 2 -> Stage 3 choreographed sequence
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      setWishVisible(true);
-      setCandleHintVisible(true);
+      setStageRevealed(true);
+      setLitCandles([true, true, true]);
+      setStage("wish");
       return;
     }
-    const tWish = setTimeout(() => setWishVisible(true), 4550);
-    const tHint = setTimeout(() => setCandleHintVisible(true), 6150);
+
+    const timers: number[] = [];
+    timers.push(window.setTimeout(() => setStageRevealed(true), 120));
+    timers.push(window.setTimeout(() => setStage("candles"), 3950));
+
+    CANDLES.forEach((c) => {
+      timers.push(
+        window.setTimeout(() => {
+          setLitCandles((prev) => {
+            const next: [boolean, boolean, boolean] = [...prev] as [boolean, boolean, boolean];
+            next[c.id] = true;
+            return next;
+          });
+          if (soundEnabledRef.current) {
+            audioSynth.playGentleChime(c.chimeHz);
+          }
+        }, c.lightAtMs)
+      );
+    });
+
+    timers.push(window.setTimeout(() => setStage("wish"), 6350));
+
     return () => {
-      clearTimeout(tWish);
-      clearTimeout(tHint);
+      timers.forEach(clearTimeout);
     };
   }, []);
 
-  const handleBlowCandle = () => {
-    if (!flameLit || blownOut) return;
-
-    setFlameLit(false);
+  const triggerCelebration = useCallback(() => {
+    if (celebrationTriggeredRef.current) return;
+    celebrationTriggeredRef.current = true;
+    setIsHoldingBlow(false);
+    setBlowProgress(1);
+    setLitCandles([false, false, false]);
     setBlownOut(true);
+    setStage("celebration");
 
-    if (soundEnabled) {
+    if (soundEnabledRef.current) {
       audioSynth.playBlowOutSound();
       audioSynth.playCelestialChimes();
       musicCueManager.swellVolume(0.85, 950);
     }
 
-    // Memorable multi-burst golden, rose, ivory & crimson celebration blast centered on the candle flame
     confetti({
       particleCount: 95,
       spread: 92,
@@ -57,7 +97,7 @@ export function BirthdayCakeScene() {
       origin: { x: 0.5, y: 0.5 },
       colors: ["#E9C77D", "#D9A6B7", "#FFF2E4", "#F3D9C9", "#E06B8B", "#FFD97D"],
     });
-    setTimeout(() => {
+    window.setTimeout(() => {
       confetti({
         particleCount: 55,
         angle: 60,
@@ -77,7 +117,7 @@ export function BirthdayCakeScene() {
         colors: ["#D9A6B7", "#E9C77D", "#FFF2E4", "#E06B8B"],
       });
     }, 180);
-    setTimeout(() => {
+    window.setTimeout(() => {
       confetti({
         particleCount: 70,
         spread: 115,
@@ -88,7 +128,62 @@ export function BirthdayCakeScene() {
         colors: ["#FFF2E4", "#E9C77D", "#D9A6B7"],
       });
     }, 440);
+  }, []);
+
+  const handleTapCandle = (candleId: number) => {
+    if (stage !== "wish" || blownOut || !litCandles[candleId]) return;
+    if (soundEnabledRef.current) {
+      audioSynth.playBlowOutSound();
+    }
+    setLitCandles((prev) => {
+      const next: [boolean, boolean, boolean] = [...prev] as [boolean, boolean, boolean];
+      next[candleId] = false;
+      if (!next[0] && !next[1] && !next[2]) {
+        window.setTimeout(triggerCelebration, 160);
+      }
+      return next;
+    });
   };
+
+  // Hold-to-blow interaction (desktop & mobile friendly, zero mic permission required)
+  const startBlowHold = () => {
+    if (stage !== "wish" || blownOut) return;
+    setIsHoldingBlow(true);
+    holdStartRef.current = performance.now();
+    const holdDuration = 820;
+
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - holdStartRef.current) / holdDuration);
+      setBlowProgress(p);
+      if (p < 1) {
+        holdRafRef.current = requestAnimationFrame(tick);
+      } else {
+        triggerCelebration();
+      }
+    };
+    cancelAnimationFrame(holdRafRef.current);
+    holdRafRef.current = requestAnimationFrame(tick);
+  };
+
+  const endBlowHold = () => {
+    if (!isHoldingBlow || celebrationTriggeredRef.current) return;
+    cancelAnimationFrame(holdRafRef.current);
+    setIsHoldingBlow(false);
+    // If tapped briefly (>= 120ms), still honor as a gentle tap-to-blow fallback
+    if (performance.now() - holdStartRef.current >= 90 && blowProgress < 0.25) {
+      triggerCelebration();
+    } else {
+      setBlowProgress(0);
+    }
+  };
+
+  useEffect(() => {
+    return () => cancelAnimationFrame(holdRafRef.current);
+  }, []);
+
+  const litCount = litCandles.filter(Boolean).length;
+  const anyFlameLit = litCount > 0;
+  const wishVisible = stage === "wish";
 
   const handleContinue = () => {
     if (exiting) return;
@@ -135,16 +230,16 @@ export function BirthdayCakeScene() {
           height: "min(86vw, 520px)",
           transform: "translate(-50%, -50%)",
           borderRadius: "50%",
-          background: flameLit
-            ? "radial-gradient(circle, rgba(255, 206, 132, 0.16) 0%, rgba(217, 166, 183, 0.08) 42%, transparent 70%)"
+          background: anyFlameLit
+            ? `radial-gradient(circle, rgba(255, 206, 132, ${(0.08 + litCount * 0.04).toFixed(2)}) 0%, rgba(217, 166, 183, 0.09) 42%, transparent 70%)`
             : "radial-gradient(circle, rgba(233, 199, 125, 0.07) 0%, rgba(119, 112, 168, 0.06) 45%, transparent 72%)",
-          transition: "background 1.2s ease, opacity 1.2s ease",
+          transition: "background 1.0s ease, opacity 1.0s ease",
           pointerEvents: "none",
           zIndex: 18,
         }}
       />
 
-      {/* Pure Atmospheric Glowing Text Directly Over Scene (No Box, No Card, No UI Panel) */}
+      {/* Stage 3 — Tasteful Birthday Moment Copy */}
       <div
         style={{
           position: "relative",
@@ -155,59 +250,83 @@ export function BirthdayCakeScene() {
           minHeight: "3.8rem",
           paddingInline: "1rem",
           pointerEvents: "none",
-          opacity: flameLit ? 1 : 0,
-          transform: flameLit ? "translateY(0)" : "translateY(-8px)",
+          opacity: wishVisible && anyFlameLit ? 1 : 0,
+          transform: wishVisible && anyFlameLit ? "translateY(0)" : "translateY(-8px)",
           transition: "opacity 0.75s ease, transform 0.75s ease",
         }}
       >
         <p
           className="cake-wish-line1"
           style={{
-            opacity: wishVisible && flameLit ? 1 : 0,
+            opacity: wishVisible ? 1 : 0,
             transform: wishVisible ? "translateY(0)" : "translateY(8px)",
           }}
         >
-          Close your eyes and make a wish.
+          Make a wish, Shruti.
         </p>
         <p
           className="cake-wish-line2"
           style={{
-            opacity: candleHintVisible && flameLit ? 1 : 0,
-            transform: candleHintVisible ? "translateY(0)" : "translateY(6px)",
+            opacity: wishVisible ? 1 : 0,
+            transform: wishVisible ? "translateY(0)" : "translateY(6px)",
           }}
         >
-          Touch the candle to blow it out.
+          Hold below or tap the candles to blow them out.
         </p>
       </div>
 
       {/* Subtle Radial Halo on Flame Blowout */}
       {blownOut && <div className="cake-blast-ring" aria-hidden="true" />}
 
-      {/* Prominently Scaled SVG Cake Stage (Original 6 SMIL Morphing Paths + Layered Shading) */}
-      <div className="cake-stage-wrap">
+      {/* Stage 1 & 2 — Cinematic Reveal & 3 Sequentially Lit Candles */}
+      <div
+        className="cake-stage-wrap"
+        style={{
+          opacity: stageRevealed ? 1 : 0,
+          transform: stageRevealed ? "scale(1)" : "scale(0.92)",
+          transition: "opacity 1.3s ease, transform 1.6s cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      >
         <div className="cake-stage">
-          {/* Candle & Generous Touch Target */}
-          <div
-            onClick={handleBlowCandle}
-            onTouchStart={(e) => {
-              e.preventDefault();
-              handleBlowCandle();
-            }}
-            role="button"
-            tabIndex={0}
-            aria-label={flameLit ? "Tap flame to blow out candle" : "Candle extinguished"}
-            className="cake-candle"
-          >
-            <div className="cake-candle-hitbox" />
-            <div className="cake-wick" />
-            {flameLit && (
-              <div className="cake-flame">
-                <div className="cake-flame-halo" />
-                <div className="cake-flame-outer" />
-                <div className="cake-flame-inner" />
+          {CANDLES.map((c) => {
+            const isLit = litCandles[c.id];
+            return (
+              <div
+                key={c.id}
+                onClick={() => handleTapCandle(c.id)}
+                onTouchStart={(e) => {
+                  e.preventDefault();
+                  handleTapCandle(c.id);
+                }}
+                role="button"
+                tabIndex={stage === "wish" && isLit ? 0 : -1}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleTapCandle(c.id);
+                  }
+                }}
+                aria-label={isLit ? `Tap candle ${c.id + 1} to blow out` : `Candle ${c.id + 1}`}
+                className={`cake-candle ${isHoldingBlow && isLit ? "is-blowing" : ""}`}
+                style={{
+                  left: `${c.left}px`,
+                  top: `${c.top}px`,
+                  height: `${c.height}px`,
+                  animationDelay: c.dropDelay,
+                }}
+              >
+                <div className="cake-candle-hitbox" />
+                <div className="cake-wick" />
+                {isLit && (
+                  <div className="cake-flame">
+                    <div className="cake-flame-halo" />
+                    <div className="cake-flame-outer" />
+                    <div className="cake-flame-inner" />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })}
 
           <svg
             id="cake"
@@ -364,7 +483,59 @@ export function BirthdayCakeScene() {
         </div>
       </div>
 
-      {/* Post-Blowout Celebration */}
+      {/* Stage 4 — Desktop & Mobile Friendly Hold/Tap Blow-Out Interaction */}
+      {stage === "wish" && anyFlameLit && (
+        <div
+          style={{
+            position: "relative",
+            zIndex: 46,
+            marginTop: "0.75rem",
+            animation: "fadeInUp 0.7s ease forwards",
+          }}
+        >
+          <button
+            type="button"
+            onPointerDown={startBlowHold}
+            onPointerUp={endBlowHold}
+            onPointerLeave={endBlowHold}
+            onPointerCancel={endBlowHold}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                triggerCelebration();
+              }
+            }}
+            className="btn-cinematic"
+            style={{
+              position: "relative",
+              overflow: "hidden",
+              padding: "0.85rem 1.85rem",
+              borderColor: "rgba(233, 199, 125, 0.65)",
+              color: "#FFF2E4",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.6rem",
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: `${Math.round(blowProgress * 100)}%`,
+                background: "linear-gradient(90deg, rgba(233,199,125,0.22), rgba(217,166,183,0.28))",
+                transition: isHoldingBlow ? "none" : "width 0.25s ease",
+              }}
+            />
+            <Wind size={15} style={{ position: "relative", zIndex: 1, color: "#E9C77D" }} />
+            <span style={{ position: "relative", zIndex: 1 }}>
+              {isHoldingBlow ? "Blowing..." : "Hold or Tap to Blow Candles"}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Stage 5 — Post-Blowout Celebration */}
       {blownOut && (
         <div
           style={{
@@ -392,10 +563,21 @@ export function BirthdayCakeScene() {
               fontFamily: "var(--font-handwriting)",
               fontSize: "clamp(1.6rem, 3vw, 2.3rem)",
               color: "#D9A6B7",
-              marginBottom: "1.2rem",
+              marginBottom: "0.45rem",
             }}
           >
             Gheli
+          </p>
+          <p
+            style={{
+              fontFamily: "var(--font-serif)",
+              fontStyle: "italic",
+              fontSize: "clamp(0.95rem, 2.2vw, 1.15rem)",
+              color: "rgba(255, 242, 228, 0.84)",
+              marginBottom: "1.2rem",
+            }}
+          >
+            May this year bring everything you wished for.
           </p>
 
           <button onClick={handleContinue} className="scene-continue-btn">
@@ -439,6 +621,11 @@ export function BirthdayCakeScene() {
           cursor: pointer;
           z-index: 40;
           box-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
+        }
+        .cake-candle.is-blowing .cake-flame {
+          transform: skewX(18deg) scaleY(0.76);
+          opacity: 0.72;
+          transition: transform 0.2s ease, opacity 0.2s ease;
         }
 
         .cake-candle::after {

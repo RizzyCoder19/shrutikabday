@@ -10,7 +10,7 @@ import {
   drawRealisticButterfly,
   easeOutCubic,
 } from "@/lib/botanical/crimson-blossom";
-import { drawOriginalAnimatedFlowerBouquet } from "@/lib/botanical/animated-flower";
+import { OriginalAnimatedFlowerStage } from "./OriginalAnimatedFlowerStage";
 import { ArrowRight } from "lucide-react";
 import "./flower-garden.css";
 
@@ -104,6 +104,9 @@ export function GardenScene() {
   const nextRef = useRef<HTMLButtonElement>(null);
 
   const [gardenPhase, setGardenPhase] = useState<"interstitial" | "blooming">("interstitial");
+  const [originalFlowerStageActive, setOriginalFlowerStageActive] = useState(false);
+  const [skyFaceReady, setSkyFaceReady] = useState(false);
+  const [reducedMotionUI, setReducedMotionUI] = useState(false);
   const exitingRef = useRef(false);
   const interactiveFlowersRef = useRef<GardenFlowerSpec[]>([]);
   const burstSparksRef = useRef<Spark[]>([]);
@@ -381,13 +384,35 @@ export function GardenScene() {
       c.width = c.height = 128;
       const gctx = c.getContext("2d")!;
       const g = gctx.createRadialGradient(64, 64, 2, 64, 64, 64);
-      g.addColorStop(0, "rgba(255, 86, 122, 0.45)");
-      g.addColorStop(0.45, "rgba(214, 24, 68, 0.14)");
+      g.addColorStop(0, "rgba(255, 42, 92, 0.72)");
+      g.addColorStop(0.42, "rgba(255, 12, 70, 0.34)");
       g.addColorStop(1, "rgba(0, 0, 0, 0)");
       gctx.fillStyle = g;
       gctx.fillRect(0, 0, 128, 128);
       return c;
     })();
+
+    // Original crimson-blossom glowing `.flower-light` spore orb sprite (zero shadowBlur overhead)
+    const redLightSprite = (() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 36;
+      const gctx = c.getContext("2d")!;
+      const g = gctx.createRadialGradient(18, 18, 0.5, 18, 18, 18);
+      g.addColorStop(0, "rgba(255, 224, 232, 0.96)");
+      g.addColorStop(0.28, "rgba(255, 28, 86, 0.85)");
+      g.addColorStop(0.65, "rgba(255, 12, 70, 0.28)");
+      g.addColorStop(1, "rgba(255, 12, 70, 0)");
+      gctx.fillStyle = g;
+      gctx.fillRect(0, 0, 36, 36);
+      return c;
+    })();
+
+    let originalFlowerStarted = false;
+    let skyFaceShown = false;
+    let faceImgFailed = false;
+    setReducedMotionUI(reduced);
+    setOriginalFlowerStageActive(false);
+    setSkyFaceReady(false);
 
     // Seeded deterministic PRNG for organic meadow layout
     let seed = 42197;
@@ -539,6 +564,133 @@ export function GardenScene() {
       0
     );
     const originalFlowerStartSec = crimsonCompleteSec + 0.35;
+    // OriginalAnimatedFlowerStage finishes its last FIELD_ROWS flower (delay 8.7s + 4s stem / 3.6s bloom) ~12.8s after mount
+    const allFlowersCompleteSec = originalFlowerStartSec + 12.8;
+    const skyPortraitStartSec = allFlowersCompleteSec + 0.9;
+
+    // Pre-bake Mufasa-in-the-aurora celestial full-face portrait from Shruti's notable portrait (p-7)
+    // Uses two feather-masked layers (delicate structural contrast + luminous aurora screen glow)
+    // so her face appears sculpted out of the aurora without hiding background stars or sky.
+    let skyFaceShadowCanvas: HTMLCanvasElement | null = null;
+    let skyFaceAuroraCanvas: HTMLCanvasElement | null = null;
+    const faceImg = new Image();
+    faceImg.decoding = "async";
+    faceImg.onerror = () => {
+      faceImgFailed = true;
+      if (reduced && !isDisposed && !skyFaceShown) {
+        skyFaceShown = true;
+        setSkyFaceReady(true);
+      }
+    };
+    faceImg.onload = () => {
+      if (isDisposed) return;
+      const iw = faceImg.naturalWidth || faceImg.width;
+      const ih = faceImg.naturalHeight || faceImg.height;
+      if (!iw || !ih) return;
+
+      const size = 280;
+      const srcCv = document.createElement("canvas");
+      srcCv.width = size;
+      srcCv.height = size;
+      const sctx = srcCv.getContext("2d");
+      if (!sctx) return;
+
+      // Center tightly on Shruti's uncropped full face + parted hairline + smile inside 1000019963.jpg (720x1280)
+      const sw = iw * 0.46;
+      const sh = sw;
+      const sx = iw * 0.495 - sw * 0.5;
+      const sy = ih * 0.528 - sh * 0.5;
+      sctx.drawImage(faceImg, sx, sy, sw, sh, 0, 0, size, size);
+
+      const imgData = sctx.getImageData(0, 0, size, size);
+      const data = imgData.data;
+
+      const shadowCv = document.createElement("canvas");
+      shadowCv.width = size;
+      shadowCv.height = size;
+      const shCtx = shadowCv.getContext("2d")!;
+      const shData = shCtx.createImageData(size, size);
+
+      const glowCv = document.createElement("canvas");
+      glowCv.width = size;
+      glowCv.height = size;
+      const glCtx = glowCv.getContext("2d")!;
+      const glData = glCtx.createImageData(size, size);
+
+      const cx = size * 0.5;
+      const cy = size * 0.51;
+      const rx = size * 0.35;
+      const ry = size * 0.44;
+
+      for (let py = 0; py < size; py++) {
+        for (let px = 0; px < size; px++) {
+          const idx = (py * size + px) * 4;
+          const dx = (px - cx) / rx;
+          const dy = (py - cy) / ry;
+          const ang = Math.atan2(dy, dx);
+          // Soft organic cloud/aurora wisp boundary rather than a geometric oval
+          const wispMod =
+            1 +
+            0.1 * Math.sin(ang * 3 + 0.5) +
+            0.06 * Math.cos(ang * 5 - 0.8) +
+            0.04 * Math.sin(ang * 7 + py * 0.03);
+          const dist = Math.hypot(dx, dy) / wispMod;
+          if (dist >= 1) continue;
+
+          // Smooth cubic edge feathering starting early so boundaries dissolve seamlessly into sky
+          const radialMask = Math.pow(Math.max(0, 1 - dist), 1.65);
+
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+          // Gently suppress neutral bright indoor wall tones near the outer edge while keeping face crisp
+          const saturation = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+          const outerWallSuppress =
+            dist > 0.62 && lum > 0.58 && saturation < 0.24
+              ? 1 - Math.min(1, (dist - 0.62) / 0.32)
+              : 1;
+          const mask = radialMask * outerWallSuppress;
+          if (mask <= 0.005) continue;
+
+          // Gentle S-curve clarity enhancement for eyes, brows, nose & smile
+          const lumBoost = lum * lum * (3 - 2 * lum);
+
+          // 1. Subtle structural shadow glaze (keeps dark eyes/lashes/brows/smile unmistakable)
+          const shadowStrength = Math.max(0, 1 - lumBoost * 1.45);
+          shData.data[idx] = Math.round(8 + r * 0.14);
+          shData.data[idx + 1] = Math.round(24 + g * 0.22);
+          shData.data[idx + 2] = Math.round(36 + b * 0.28);
+          shData.data[idx + 3] = Math.round(255 * mask * shadowStrength * 0.52);
+
+          // 2. Luminous aurora-camouflaged highlight veil (teal/mint/lavender sky light blended with warm skin)
+          const auroraR = 115 + lumBoost * 125;
+          const auroraG = 220 + lumBoost * 35;
+          const auroraB = 205 + lumBoost * 42;
+          const ar = Math.min(255, Math.round(r * 0.56 + auroraR * 0.44));
+          const ag = Math.min(255, Math.round(g * 0.54 + auroraG * 0.46));
+          const ab = Math.min(255, Math.round(b * 0.46 + auroraB * 0.54));
+
+          // Vertical aurora curtain shimmer modulation baked gently into glow intensity
+          const curtainRipple = 0.86 + 0.14 * Math.sin(px * 0.11 + py * 0.02);
+          const glowAlpha = Math.min(1, (0.28 + lumBoost * 0.72) * mask * curtainRipple);
+          glData.data[idx] = ar;
+          glData.data[idx + 1] = ag;
+          glData.data[idx + 2] = ab;
+          glData.data[idx + 3] = Math.round(255 * glowAlpha);
+        }
+      }
+
+      shCtx.putImageData(shData, 0, 0);
+      glCtx.putImageData(glData, 0, 0);
+      skyFaceShadowCanvas = shadowCv;
+      skyFaceAuroraCanvas = glowCv;
+      if (reduced && !isDisposed) {
+        renderFrame(performance.now());
+      }
+    };
+    faceImg.src = "/images/shruti/1000019963.jpg";
 
     // Ground grass tufts concentrated in meadow foreground & flanking ridges (leaving distant ridge crisp)
     const grassBlades = Array.from({ length: isMobile ? 38 : 64 }, (_, idx) => {
@@ -562,14 +714,14 @@ export function GardenScene() {
       speed: 0.9 + rand() * 1.6,
     }));
 
-    const ambientDrifters = Array.from({ length: isMobile ? 20 : 34 }, () => ({
+    const ambientDrifters = Array.from({ length: isMobile ? 22 : 36 }, () => ({
       x: rand() * W,
       y: H * (0.4 + rand() * 0.6),
       vx: (rand() - 0.5) * 0.28,
-      vy: -(0.16 + rand() * 0.34),
-      r: 1.0 + rand() * 1.6,
+      vy: -(0.18 + rand() * 0.36),
+      r: 1.1 + rand() * 1.8,
       phase: rand() * Math.PI * 2,
-      color: rand() > 0.4 ? "#ff688b" : "#E9C77D",
+      color: rand() > 0.24 ? "#ff1e56" : "#ffd0dc",
     }));
 
     // Multi-depth realistic butterflies appearing naturally AFTER Hero #1 begins blooming
@@ -812,7 +964,7 @@ export function GardenScene() {
       const headY = f.headYRatio * H;
       const ctrlX = rootX + (headX - rootX) * 0.45 + f.curvePx;
       const ctrlY = (rootY + headY) * 0.5;
-      const pad = Math.ceil(f.petalRadius * 2.3 + Math.abs(f.curvePx) + 32);
+      const pad = Math.ceil(f.petalRadius * 2.5 + Math.abs(f.curvePx) + 36);
       const minX = Math.min(rootX, headX, ctrlX) - pad;
       const maxX = Math.max(rootX, headX, ctrlX) + pad;
       const minY = Math.min(rootY, headY, ctrlY) - pad;
@@ -892,7 +1044,7 @@ export function GardenScene() {
       const dt = Math.min((now - lastNow) / 1000, 0.25);
       lastNow = now;
       const elapsed = reduced
-        ? originalFlowerStartSec + 4.5
+        ? skyPortraitStartSec + 5.0
         : Math.max(0, (now - startWallMs - hiddenTotalMs) / 1000);
 
       // 1. Cached Twilight Sky + Batched Stars + Aurora + Cached Horizon Landscape
@@ -932,6 +1084,59 @@ export function GardenScene() {
 
       // 3. Prominent Multi-Layered Flowing Aurora Borealis Curtains above Horizon
       drawAuroraCurtains(elapsed, horizonY, now);
+
+      // 3b. Lion-King-in-the-aurora sky reveal of Shruti's full face in the top-right sky corner
+      // Strictly appears after ALL flowers finish blooming, enlarged & placed well above the flower horizon
+      if (elapsed >= skyPortraitStartSec) {
+        if (skyFaceShadowCanvas && skyFaceAuroraCanvas) {
+          const revealRaw = Math.min(1, (elapsed - skyPortraitStartSec) / 4.4);
+          const faceProgress = reduced ? 1 : easeOutCubic(revealRaw);
+          const breathe = reduced ? 1 : 0.92 + 0.08 * Math.sin((elapsed - skyPortraitStartSec) * 0.72);
+          const driftY = reduced ? 0 : Math.sin((elapsed - skyPortraitStartSec) * 0.48) * 3.0;
+
+          const faceDrawSize = Math.min(W * (isMobile ? 0.72 : 0.39), horizonY * 0.94);
+          const faceCx = W * (isMobile ? 0.73 : 0.8);
+          const faceCy =
+            (isMobile ? Math.max(horizonY * 0.47, 190) : Math.max(horizonY * 0.41, 162)) + driftY;
+          const x0 = faceCx - faceDrawSize * 0.5;
+          const y0 = faceCy - faceDrawSize * 0.5;
+
+          ctx.save();
+          // Localized emerald-teal aurora cradle around the top-right sky corner so aurora light embraces her
+          ctx.globalCompositeOperation = "screen";
+          const auraR = faceDrawSize * 0.62;
+          const auraG = ctx.createRadialGradient(faceCx, faceCy, auraR * 0.1, faceCx, faceCy, auraR);
+          auraG.addColorStop(0, "rgba(72, 232, 188, 0.16)");
+          auraG.addColorStop(0.55, "rgba(104, 152, 228, 0.08)");
+          auraG.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.globalAlpha = faceProgress * breathe;
+          ctx.fillStyle = auraG;
+          ctx.fillRect(faceCx - auraR, faceCy - auraR, auraR * 2, auraR * 2);
+
+          // Delicate structural glaze preserves pupils, eyebrows & smile while keeping stars/sky visible
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = faceProgress * 0.45;
+          ctx.drawImage(skyFaceShadowCanvas, x0, y0, faceDrawSize, faceDrawSize);
+
+          // Luminous aurora-sculpted face emerges inside the top-right northern lights
+          ctx.globalCompositeOperation = "screen";
+          ctx.globalAlpha = faceProgress * 0.82 * breathe;
+          ctx.drawImage(skyFaceAuroraCanvas, x0, y0, faceDrawSize, faceDrawSize);
+
+          // Subtle sweeping aurora ribbon pass across the visage so lights drift through her silhouette
+          ctx.globalAlpha = faceProgress * 0.24;
+          ctx.drawImage(aurCanvas, 0, 0, W, horizonY + 28);
+          ctx.restore();
+
+          if (!skyFaceShown && (reduced || elapsed >= skyPortraitStartSec + 3.4)) {
+            skyFaceShown = true;
+            setSkyFaceReady(true);
+          }
+        } else if (faceImgFailed && !skyFaceShown && (reduced || elapsed >= skyPortraitStartSec + 3.4)) {
+          skyFaceShown = true;
+          setSkyFaceReady(true);
+        }
+      }
 
       // 4. Cached Distant Ridge, Foreground Meadow & Rim Glow (single blit)
       if (horizonMistOverlayCanvas) {
@@ -1039,23 +1244,37 @@ export function GardenScene() {
         });
       }
 
-      // Stage 5 — Original `animated-flower` Experience (starts strictly AFTER final crimson flower finishes!)
-      const originalStageElapsed = elapsed - originalFlowerStartSec;
-      if (originalStageElapsed > 0) {
-        drawOriginalAnimatedFlowerBouquet(ctx, {
-          anchorX: W * 0.5,
-          anchorY: H * 0.99,
-          bouquetScalePx: isMobile ? H * 0.29 : H * 0.34,
-          stageElapsedSec: originalStageElapsed,
-          elapsedSec: elapsed,
-          alpha: 0.96,
-          reducedMotion: reduced,
-        });
+      // Stage 5 — Trigger Original `animated-flower` Stage strictly AFTER final crimson flower finishes!
+      if (!originalFlowerStarted && (reduced || elapsed >= originalFlowerStartSec)) {
+        originalFlowerStarted = true;
+        setOriginalFlowerStageActive(true);
       }
 
-      // 7. Gentle Twilight Pollen & Pointer Awakening Sparks
+      // 7. Original Crimson-Blossom Glowing Red Spores (`.flower-light`) & Pointer Awakening Sparks
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
+      if (!reduced) {
+        for (let idx = 0; idx < flowers.length; idx++) {
+          const f = flowers[idx];
+          if (f.depth < 0.65) continue;
+          const bloomProgress =
+            elapsed > f.delaySec + f.stemDurationSec * 0.72
+              ? Math.min(1, (elapsed - (f.delaySec + f.stemDurationSec * 0.72)) / f.bloomDurationSec)
+              : 0;
+          if (bloomProgress < 0.75) continue;
+          const hx = f.xRatio * W + f.curvePx * 0.45;
+          const hy = f.headYRatio * H;
+          for (let j = 0; j < 2; j++) {
+            const cycle = (elapsed * (0.28 + j * 0.09) + idx * 0.37 + j * 0.52) % 1;
+            const ox = hx + Math.sin(cycle * Math.PI * 3.1 + idx) * (12 + j * 9);
+            const oy = hy - cycle * (38 + f.petalRadius * 1.45);
+            const fade = Math.sin(cycle * Math.PI);
+            const sz = (12 + f.depth * 8) * (0.7 + 0.4 * fade);
+            ctx.globalAlpha = fade * (0.58 + f.depth * 0.25);
+            ctx.drawImage(redLightSprite, ox - sz * 0.5, oy - sz * 0.5, sz, sz);
+          }
+        }
+      }
       for (const p of ambientDrifters) {
         p.x += p.vx + Math.sin(elapsed * 1.1 + p.phase) * 0.22;
         p.y += p.vy;
@@ -1063,11 +1282,9 @@ export function GardenScene() {
           p.y = H + 10;
           p.x = Math.random() * W;
         }
-        ctx.globalAlpha = 0.22 + 0.34 * (0.5 + 0.5 * Math.sin(elapsed * 1.9 + p.phase));
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = 0.28 + 0.42 * (0.5 + 0.5 * Math.sin(elapsed * 1.9 + p.phase));
+        const orbSz = p.r * 5.2;
+        ctx.drawImage(redLightSprite, p.x - orbSz * 0.5, p.y - orbSz * 0.5, orbSz, orbSz);
       }
 
       const list = burstSparksRef.current;
@@ -1175,6 +1392,10 @@ export function GardenScene() {
 
     return () => {
       isDisposed = true;
+      faceImg.onload = null;
+      faceImg.onerror = null;
+      setOriginalFlowerStageActive(false);
+      setSkyFaceReady(false);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", handleResizeRedraw);
       window.removeEventListener("pointermove", handlePointerMove);
@@ -1189,7 +1410,7 @@ export function GardenScene() {
     if (gardenPhase !== "blooming") return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      [line1Ref.current, line2Ref.current, whisperRef.current, nextRef.current].forEach(
+      [line1Ref.current, line2Ref.current, whisperRef.current].forEach(
         (el) => el && gsap.set(el, { opacity: 1, y: 0 })
       );
       return;
@@ -1200,13 +1421,30 @@ export function GardenScene() {
       .fromTo(line1Ref.current, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.95, ease: "power2.out" })
       .to({}, { duration: 0.4 })
       .fromTo(line2Ref.current, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.95, ease: "power2.out" })
-      .fromTo(whisperRef.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, "-=0.2")
-      .fromTo(nextRef.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, "-=0.15");
+      .fromTo(whisperRef.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, "-=0.2");
 
     return () => {
       tl.kill();
     };
   }, [gardenPhase]);
+
+  // Reveal Continue button strictly AFTER Shruti's aurora sky visage is clearly visible
+  useEffect(() => {
+    if (gardenPhase !== "blooming" || !skyFaceReady || !nextRef.current) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      gsap.set(nextRef.current, { opacity: 1, y: 0 });
+      return;
+    }
+    const tween = gsap.fromTo(
+      nextRef.current,
+      { opacity: 0, y: 10 },
+      { opacity: 1, y: 0, duration: 0.85, ease: "power2.out" }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [gardenPhase, skyFaceReady]);
 
   const handleContinue = () => {
     if (exitingRef.current) return;
@@ -1323,6 +1561,11 @@ export function GardenScene() {
             aria-label="Living crimson flower garden under aurora skies — tap any blossom to awaken light"
           />
 
+          <OriginalAnimatedFlowerStage
+            active={originalFlowerStageActive}
+            reducedMotion={reducedMotionUI}
+          />
+
           <div className="fg-sky-narrative">
             <p ref={line1Ref} className="fg-sky-line1">
               A little universe of undying flowers.
@@ -1339,12 +1582,15 @@ export function GardenScene() {
             ref={nextRef}
             onClick={handleContinue}
             className="scene-continue-btn"
+            aria-hidden={!skyFaceReady}
+            tabIndex={skyFaceReady ? 0 : -1}
             style={{
               position: "fixed",
               bottom: "max(1.5rem, var(--safe-bottom))",
               right: "max(1.5rem, var(--safe-right))",
               zIndex: 45,
               opacity: 0,
+              pointerEvents: skyFaceReady ? "auto" : "none",
             }}
           >
             <span>Continue</span>

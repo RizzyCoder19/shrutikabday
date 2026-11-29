@@ -634,7 +634,7 @@ export function GirlBehindNameScene() {
       transformLockedRef.current = true;
       setIsTransforming(true);
       if (spotlightRef.current) gsap.set(spotlightRef.current, { opacity: 0.9 });
-      if (leadWrapRef.current) gsap.set(leadWrapRef.current, { opacity: 0 });
+      if (leadWrapRef.current) gsap.set(leadWrapRef.current, { opacity: 0.68, y: 0 });
       leadPhraseRefs.current.forEach((el) => el && gsap.set(el, { opacity: 1, y: 0 }));
       if (prefixRef.current) gsap.set(prefixRef.current, { opacity: 1, y: 0 });
       [clusterLeftRef.current, clusterRightRef.current].forEach(
@@ -708,20 +708,21 @@ export function GirlBehindNameScene() {
       );
     });
 
-    // Unhurried reading hold before gently clearing the intro text
-    tl.to({}, { duration: 1.7 });
+    // Unhurried reading hold, then gently soften & settle intro text into the upper composition
+    tl.to({}, { duration: 1.5 });
 
     if (leadWrapRef.current) {
       tl.to(leadWrapRef.current, {
-        opacity: 0,
-        y: -8,
-        duration: 1.15,
+        opacity: 0.72,
+        y: -6,
+        scale: 0.96,
+        duration: 1.0,
         ease: "power2.inOut",
       });
     }
 
-    // Quiet breath after intro fades away, before "But that's" + G H E L I arrive
-    tl.to({}, { duration: 0.45 });
+    // Quiet breath while intro remains softly visible, before "But that's" + G H E L I arrive
+    tl.to({}, { duration: 0.35 });
 
     // ACT II — "But that's" + G H E L I EDITORIAL WORDMARK ARRIVAL
     tl.fromTo(

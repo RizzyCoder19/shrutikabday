@@ -14,9 +14,8 @@ export function WrapUpScene() {
   const line1Ref = useRef<HTMLParagraphElement>(null);
   const line2Ref = useRef<HTMLParagraphElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const warpCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  const [warping, setWarping] = useState(false);
+  const [launching, setLaunching] = useState(false);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -52,91 +51,16 @@ export function WrapUpScene() {
     };
   }, []);
 
-  // Star-warp plunge animation when button clicked
-  useEffect(() => {
-    if (!warping) return;
-    const canvas = warpCanvasRef.current;
-    if (!canvas) {
-      transitionTo("MEMORY_GALAXY");
-      return;
-    }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      transitionTo("MEMORY_GALAXY");
-      return;
-    }
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const cx = W / 2;
-    const cy = H / 2;
-    const stars = Array.from({ length: 160 }, () => {
-      const ang = Math.random() * Math.PI * 2;
-      const dist = 10 + Math.random() * 140;
-      return {
-        ang,
-        dist,
-        speed: 1.04 + Math.random() * 0.06,
-        color: Math.random() > 0.4 ? "#FFF2E4" : "#E9C77D",
-      };
-    });
-
-    let rafId = 0;
-    const start = performance.now();
-
-    const tick = (now: number) => {
-      const elapsed = (now - start) / 1000;
-      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
-      ctx.fillRect(0, 0, W, H);
-
-      stars.forEach((s) => {
-        const prevDist = s.dist;
-        s.dist *= s.speed + elapsed * 0.04;
-        const x1 = cx + Math.cos(s.ang) * prevDist;
-        const y1 = cy + Math.sin(s.ang) * prevDist;
-        const x2 = cx + Math.cos(s.ang) * s.dist;
-        const y2 = cy + Math.sin(s.ang) * s.dist;
-
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = Math.min(2.6, 0.8 + elapsed * 1.4);
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      });
-
-      if (elapsed < 1.35) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        transitionTo("MEMORY_GALAXY");
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [warping, transitionTo]);
-
   const handleLaunchGalaxy = () => {
-    if (warping) return;
+    if (launching) return;
+    setLaunching(true);
     // Directly initiate ending track playback inside user click event to satisfy browser autoplay policies
     musicCueManager.startEndingTrack(soundEnabled);
     if (soundEnabled) {
       audioSynth.playCelestialChimes();
     }
-    setWarping(true);
-    if (rootRef.current) {
-      gsap.to(rootRef.current.querySelectorAll("p, button"), {
-        opacity: 0,
-        scale: 0.9,
-        duration: 0.45,
-        ease: "power2.in",
-      });
-    }
+    // Load Chapter 12 immediately; the light-awakening reveal now happens inside the galaxy core itself
+    transitionTo("MEMORY_GALAXY");
   };
 
   return (
@@ -157,12 +81,6 @@ export function WrapUpScene() {
       }}
       aria-label="Chapter 11: Let's Wrap This Up"
     >
-      {warping && (
-        <canvas
-          ref={warpCanvasRef}
-          style={{ position: "fixed", inset: 0, zIndex: 30, pointerEvents: "none" }}
-        />
-      )}
 
       <div
         style={{

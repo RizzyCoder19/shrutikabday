@@ -142,22 +142,21 @@ export function BirthdayLetterScene() {
 
     const tl = gsap.timeline();
 
-    // Unhurried, realistic human handwriting pace with subtle sentence & paragraph breathing pauses
-    let clock = 0.55;
+    // Comfortable, natural handwriting pace with gentle sentence & paragraph breathing pauses
+    let clock = 0.85;
     sectionTokens.forEach((tokens, secIdx) => {
       const basePerWord =
-        secIdx === 0 ? 0.16 : secIdx === sectionTokens.length - 1 ? 0.14 : 0.102;
+        secIdx === 0 ? 0.14 : secIdx === sectionTokens.length - 1 ? 0.12 : 0.082;
 
       tokens.forEach((tok, wIdx) => {
         tl.call(() => setWrittenWords(tok.globalIdx + 1), [], clock);
-        // Gentle variation based on word length and punctuation rhythm
-        const lenFactor = Math.min(1.38, Math.max(0.8, tok.word.length / 5.5));
-        const punctPause = tok.endsSentence ? 0.34 : tok.isPausePunct ? 0.18 : 0;
-        const cadenceJitter = (wIdx % 3) * 0.012;
+        const lenFactor = Math.min(1.28, Math.max(0.76, tok.word.length / 5.6));
+        const punctPause = tok.endsSentence ? 0.28 : tok.isPausePunct ? 0.14 : 0;
+        const cadenceJitter = (wIdx % 3) * 0.01;
         clock += basePerWord * lenFactor + punctPause + cadenceJitter;
       });
 
-      clock += secIdx === 0 ? 0.42 : secIdx === sectionTokens.length - 1 ? 0.32 : 0.52;
+      clock += secIdx === 0 ? 0.35 : secIdx === sectionTokens.length - 1 ? 0.28 : 0.42;
     });
 
     tl.call(() => {
@@ -590,17 +589,21 @@ export function BirthdayLetterScene() {
             0 6px 18px rgba(0, 0, 0, 0.44),
             inset 0 0 28px rgba(138, 102, 64, 0.12);
           transform-origin: center center;
-          animation: letterPaperUnfold 0.95s cubic-bezier(0.22, 0.92, 0.36, 1) forwards;
+          animation: letterPaperUnfold 1.15s cubic-bezier(0.22, 0.92, 0.36, 1) forwards;
         }
 
         @keyframes letterPaperUnfold {
           0% {
             opacity: 0;
-            transform: perspective(1000px) translateY(20px) rotateX(10deg) scaleY(0.82) rotate(-1.3deg);
+            transform: perspective(1200px) translateY(28px) rotateX(48deg) scaleX(0.84) scaleY(0.54) rotate(-2.2deg);
+          }
+          48% {
+            opacity: 1;
+            transform: perspective(1200px) translateY(6px) rotateX(14deg) scaleX(0.95) scaleY(0.86) rotate(-0.8deg);
           }
           100% {
             opacity: 1;
-            transform: perspective(1000px) translateY(0) rotateX(0deg) scaleY(1) rotate(-0.35deg);
+            transform: perspective(1200px) translateY(0) rotateX(0deg) scaleX(1) scaleY(1) rotate(-0.35deg);
           }
         }
 

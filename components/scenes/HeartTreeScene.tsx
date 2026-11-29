@@ -80,9 +80,11 @@ export function HeartTreeScene() {
 
   const [treePhase, setTreePhase] = useState<"bow" | "blooming" | "ready">("bow");
   const [wishVisible, setWishVisible] = useState(false);
+  const [wishStep, setWishStep] = useState(0);
   const [signatureDone, setSignatureDone] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [exiting, setExiting] = useState(false);
+  const branchPulseAtRef = useRef<number>(-99);
 
   useEffect(() => {
     const canvas = treeCanvasRef.current;
@@ -424,6 +426,39 @@ export function HeartTreeScene() {
         }
       }
 
+      // Subtle warm light pulse travelling along branches as each message section appears
+      const pulseAge = performance.now() / 1000 - branchPulseAtRef.current;
+      if (!reduceMotion && pulseAge >= 0 && pulseAge <= 1.55) {
+        const waveP = pulseAge / 1.55;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        for (let bi = 0; bi < branches.length; bi++) {
+          if (bi % 2 === 1 && bi > 8) continue;
+          const b = branches[bi];
+          const f = clamp01((t - b.t0) / b.dur);
+          if (f < 0.35) continue;
+          const localCenter = clamp01(waveP * 1.25 - b.t0 * 0.14);
+          if (localCenter <= 0.02 || localCenter >= 0.98) continue;
+          const tA = Math.max(0, localCenter - 0.18);
+          const tB = Math.min(1, localCenter + 0.18);
+          const mA = 1 - tA;
+          const mB = 1 - tB;
+          const xA = mA * mA * b.x1 + 2 * mA * tA * b.cx + tA * tA * b.x2;
+          const yA = mA * mA * b.y1 + 2 * mA * tA * b.cy + tA * tA * b.y2;
+          const xB = mB * mB * b.x1 + 2 * mB * tB * b.cx + tB * tB * b.x2;
+          const yB = mB * mB * b.y1 + 2 * mB * tB * b.cy + tB * tB * b.y2;
+          const bell = Math.sin(waveP * Math.PI);
+          ctx.strokeStyle = `rgba(255, 224, 178, ${(0.28 * bell).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.2, lerp(b.w0, b.w1, localCenter) * 0.55);
+          ctx.beginPath();
+          ctx.moveTo(xA, yA);
+          ctx.lineTo(xB, yB);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // Heart Blossoms
       const breathe = 1 + Math.sin(t * 0.8) * 0.012;
       for (const h of hearts) {
@@ -750,9 +785,12 @@ export function HeartTreeScene() {
     };
   }, [resetKey, soundEnabled]);
 
-  // Progressive SVG stroke-reveal handwritten signature once Happy Birthday reveal appears
+  // Paced message reveal (with branch light pulse per section) -> SVG handwritten signature
   useEffect(() => {
-    if (!wishVisible) return;
+    if (!wishVisible) {
+      setWishStep(0);
+      return;
+    }
 
     const sigBox = signatureRef.current;
     const sigLead = sigLeadRef.current;
@@ -760,6 +798,7 @@ export function HeartTreeScene() {
     const dotEl = sigDotRef.current;
     const underPath = sigUnderlinePathRef.current;
     if (!sigBox || !sigLead || !namePath || !underPath) {
+      setWishStep(3);
       setSignatureDone(true);
       return;
     }
@@ -769,6 +808,7 @@ export function HeartTreeScene() {
     const underLen = underPath.getTotalLength();
 
     if (reduceMotion) {
+      setWishStep(3);
       gsap.set(sigBox, { opacity: 1 });
       gsap.set(sigLead, { clipPath: "inset(0 0% 0 0)" });
       gsap.set(namePath, { strokeDasharray: nameLen, strokeDashoffset: 0 });
@@ -783,19 +823,30 @@ export function HeartTreeScene() {
     if (dotEl) gsap.set(dotEl, { opacity: 0, scale: 0.3, transformOrigin: "center" });
 
     const tl = gsap.timeline({
-      delay: 0.75,
       onComplete: () => setSignatureDone(true),
     });
 
-    tl.to(sigBox, { opacity: 1, duration: 0.35, ease: "power1.out" })
+    tl.call(() => {
+      setWishStep(1);
+      branchPulseAtRef.current = performance.now() / 1000;
+    }, [], 0.25)
+      .call(() => {
+        setWishStep(2);
+        branchPulseAtRef.current = performance.now() / 1000;
+      }, [], 2.25)
+      .call(() => {
+        setWishStep(3);
+        branchPulseAtRef.current = performance.now() / 1000;
+      }, [], 4.35)
+      .to(sigBox, { opacity: 1, duration: 0.4, ease: "power1.out" }, 5.65)
       .to(
         sigLead,
         {
           clipPath: "inset(0 0% 0 0)",
-          duration: 1.05,
+          duration: 1.0,
           ease: "power2.inOut",
         },
-        0.1
+        5.75
       )
       .to(
         namePath,
@@ -804,7 +855,7 @@ export function HeartTreeScene() {
           duration: 1.55,
           ease: "power1.inOut",
         },
-        1.05
+        6.65
       )
       .to(
         dotEl,
@@ -814,7 +865,7 @@ export function HeartTreeScene() {
           duration: 0.22,
           ease: "back.out(2)",
         },
-        2.55
+        8.15
       )
       .to(
         underPath,
@@ -823,7 +874,7 @@ export function HeartTreeScene() {
           duration: 0.58,
           ease: "power2.out",
         },
-        2.4
+        8.0
       );
 
     return () => {
@@ -956,7 +1007,7 @@ export function HeartTreeScene() {
       <div ref={fieldRef} className="ht-field">
         <div className="ht-camera">
           <div ref={fieldTextRef} className="ht-headline-group" style={{ opacity: 0 }}>
-            <h2 className="ht-headline">HAPPY BIRTHDAY</h2>
+            <h2 className="ht-headline">JUST AS YOU ARE</h2>
           </div>
           <div ref={fieldSubRef} className="ht-headline-sub-wrap" style={{ opacity: 0 }}>
             <span className="ht-headline-rule" aria-hidden="true" />
@@ -968,16 +1019,23 @@ export function HeartTreeScene() {
       <div ref={bloomRef} className="ht-bloom" />
 
       <div className={`ht-wish ${wishVisible ? "is-in" : ""}`}>
-        <div className="ht-wish__badge">
-          <span className="ht-wish__kicker">HAPPY BIRTHDAY</span>
-          <span className="ht-wish__name">SHRUTI</span>
+        <div className="ht-wish__badge ht-wish__badge--prose">
+          <p className={`ht-wish__line ${wishStep >= 1 ? "is-visible" : ""}`}>
+            You don&apos;t have to be perfect to be genuinely appreciated.
+          </p>
+          <p className={`ht-wish__line ${wishStep >= 2 ? "is-visible" : ""}`}>
+            Your opinions, your little arguments, your moods — they&apos;re just part of what makes you, you, and you never have to feel like you&apos;re too much.
+          </p>
+          <p className={`ht-wish__line ht-wish__line--warm ${wishStep >= 3 ? "is-visible" : ""}`}>
+            I hope you keep finding reasons to smile, grow, and enjoy the quiet little things.
+          </p>
         </div>
       </div>
 
       {/* Progressive SVG stroke-reveal handwritten signature */}
-      <div ref={signatureRef} className="ht-signature" aria-label="From your secret admirer, Umar.">
+      <div ref={signatureRef} className="ht-signature" aria-label="Wishing you well, Umar.">
         <p ref={sigLeadRef} className="ht-signature__lead">
-          From your secret admirer,
+          Wishing you well,
         </p>
         <svg
           className="ht-signature__svg"

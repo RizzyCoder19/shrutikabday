@@ -328,6 +328,39 @@
   border-radius: 28px;
 }
 
+.ht-wish__badge--prose {
+  gap: 0.52rem;
+  max-width: min(92vw, 35rem);
+  padding: 0.95rem 1.85rem;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 248, 241, 0.95) 0%,
+    rgba(255, 244, 235, 0.86) 66%,
+    transparent 96%
+  );
+}
+
+.ht-wish__line {
+  font-family: var(--font-serif);
+  font-size: clamp(0.98rem, 1.8vw, 1.24rem);
+  line-height: 1.48;
+  color: #5b182e;
+  text-shadow: 0 1px 10px rgba(255, 248, 240, 0.92);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.95s ease, transform 0.95s ease;
+}
+
+.ht-wish__line.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ht-wish__line--warm {
+  font-style: italic;
+  color: #7c2440;
+}
+
 .ht-wish__kicker {
   font-family: var(--font-display);
   font-weight: 700;

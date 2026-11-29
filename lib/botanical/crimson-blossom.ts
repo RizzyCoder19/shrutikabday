@@ -307,14 +307,14 @@ function getCrimsonSprites(palette: CrimsonPalette): CrimsonSpriteSet {
     return cv;
   })();
 
-  // Soft radial crimson inner luminescence aura for completed blooms (never flat neon)
+  // Vivid original crimson-blossom radial red glow aura (--glow-red: rgba(255, 12, 70, 0.85))
   const crimsonAura = (() => {
-    const D = 128;
+    const D = 160;
     const [cv, ctx] = createOffscreen(D, D);
     const g = ctx.createRadialGradient(D * 0.5, D * 0.5, 4, D * 0.5, D * 0.5, D * 0.5);
-    g.addColorStop(0, "rgba(255, 62, 108, 0.36)");
-    g.addColorStop(0.32, "rgba(232, 16, 68, 0.2)");
-    g.addColorStop(0.68, "rgba(155, 6, 44, 0.07)");
+    g.addColorStop(0, "rgba(255, 22, 82, 0.78)");
+    g.addColorStop(0.28, "rgba(255, 12, 70, 0.48)");
+    g.addColorStop(0.58, "rgba(205, 8, 52, 0.2)");
     g.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, D, D);
@@ -324,17 +324,17 @@ function getCrimsonSprites(palette: CrimsonPalette): CrimsonSpriteSet {
   const petalBack = makePetalSprite(false);
   const petalFront = makePetalSprite(true);
 
-  // Pre-rendered mature settled 8-petal crimson blossom head with organic crimson glow (canonical r = 52)
+  // Pre-rendered mature settled 8-petal crimson blossom head with strong original red luminescence (canonical r = 52)
   const settledHead = (() => {
-    const D = 192;
+    const D = 224;
     const R = 52;
     const [cv, ctx] = createOffscreen(D, D);
     ctx.translate(D * 0.5, D * 0.5);
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.44;
-    const auraSz = R * 3.2;
+    ctx.globalAlpha = 0.78;
+    const auraSz = R * 4.1;
     ctx.drawImage(crimsonAura, -auraSz * 0.5, -auraSz * 0.5, auraSz, auraSz);
     ctx.restore();
 
@@ -355,10 +355,10 @@ function getCrimsonSprites(palette: CrimsonPalette): CrimsonSpriteSet {
         ctx.drawImage(sprite, -curWid * 0.5, -curLen, curWid, curLen * 1.07);
 
         if (layerIdx === 1) {
-          ctx.globalAlpha = 0.18;
-          ctx.fillStyle = "#ff5e84";
+          ctx.globalAlpha = 0.26;
+          ctx.fillStyle = "#ff1e56";
           ctx.beginPath();
-          ctx.ellipse(0, -curLen * 0.45, curWid * 0.2, curLen * 0.28, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, -curLen * 0.45, curWid * 0.22, curLen * 0.3, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = 1;
         }
@@ -366,12 +366,12 @@ function getCrimsonSprites(palette: CrimsonPalette): CrimsonSpriteSet {
       }
     }
 
-    const coreD = R * 0.54;
+    const coreD = R * 0.56;
     ctx.drawImage(core, -coreD * 0.5, -coreD * 0.5, coreD, coreD);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.36;
-    const glowD = coreD * 1.9;
+    ctx.globalAlpha = 0.65;
+    const glowD = coreD * 2.5;
     ctx.drawImage(crimsonAura, -glowD * 0.5, -glowD * 0.5, glowD, glowD);
     ctx.restore();
 
@@ -490,7 +490,7 @@ export function drawArticulatedCrimsonFlower(
 
     // Fast path for fully settled mature blossoms (single sprite blit instead of 10+ petal draws)
     if (bloomProgress >= 0.99 && stemProgress >= 0.99) {
-      const s = petalRadius * (192 / 52);
+      const s = petalRadius * (224 / 52);
       ctx.drawImage(sprites.settledHead, -s * 0.5, -s * 0.5, s, s);
       ctx.restore();
       ctx.restore();
@@ -501,8 +501,8 @@ export function drawArticulatedCrimsonFlower(
     if (completedGlow > 0.02) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = alpha * completedGlow * (0.28 + depth * 0.24);
-      const auraSz = petalRadius * 3.1;
+      ctx.globalAlpha = alpha * completedGlow * (0.55 + depth * 0.3);
+      const auraSz = petalRadius * 4.0;
       ctx.drawImage(sprites.crimsonAura, -auraSz * 0.5, -auraSz * 0.5, auraSz, auraSz);
       ctx.restore();
     }

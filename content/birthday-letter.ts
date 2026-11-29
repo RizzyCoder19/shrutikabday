@@ -13,23 +13,23 @@ export const BIRTHDAY_LETTER: {
   sections: [
     {
       type: "greeting",
-      text: "Gheli",
+      text: "Gheli,",
     },
     {
       type: "paragraph",
-      text: "Two years ago, it started with one simple birthday reply..nd you asking right away who I was.",
+      text: "Do saal pehle bas ek simple birthday reply se baat shuru hui thi, aur tumne seedha pooch liya tha ki main kaun hoon. Tab se leke ab tak kaafi kuch aaya — baatein, thodi si arguments, awkward pauses, beech mein gaps, aur woh ₹100 wala offer bhi mera naam jaanne ke liye.",
     },
     {
       type: "highlight",
-      text: "Looking back, what stayed with me were the little things: you wondering how I noticed details you never mentioned, offering ₹100 just to find out my name, and those unmistakable nakhre you pretend aren't there.",
+      text: "Sach kahoon toh sabse zyada jo cheez yaad rehti hai, woh tumhara apna tareeka hai. Chhoti chhoti details notice ho jaana, aur woh tumhare classic nakhre jo tum maanti hi nahi ho ki hain.",
     },
     {
       type: "paragraph",
-      text: "Since I couldn't hand you flowers today, I wanted to leave you something quiet you can come back to whenever you like.",
+      text: "Har cheez ka perfect hona zaroori nahi hota. Kabhi thoda silence hota hai, kabhi thodi si misunderstanding, par phir bhi kuch memories bina kisi pressure ke khaas lagti hain. Tumhe kabhi overthink karne ki zaroorat nahi hai ki tum kaisi lagti ho — tum jaisi ho, waise hi bilkul theek ho.",
     },
     {
       type: "closing",
-      text: "Stay just as unapologetically Gheli as you are. Nothing expected in return — just wishing you a genuinely good year ahead.",
+      text: "Yeh chhota sa gift bas isliye banaya kyunki mera mann tha. Koi expectation nahi hai, bas dil se chahta hoon ki aane wala saal tumhare liye khushi, achhe experiences aur aisi cheezein laaye jinpe tumhe khud pe proud feel ho.",
     },
     {
       type: "signoff",

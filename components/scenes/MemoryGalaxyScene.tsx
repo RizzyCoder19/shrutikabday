@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { SHRUTI_PHOTOS } from "@/content/gallery";
@@ -106,90 +107,158 @@ function createNebulaGlowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function CosmicPhraseLine({
+function SelfWritingLine({
   text,
-  delayMs = 0,
+  charStepMs = 48,
   reducedMotion = false,
 }: {
   text: string;
-  delayMs?: number;
+  charStepMs?: number;
   reducedMotion?: boolean;
 }) {
   if (reducedMotion) {
     return <span>{text}</span>;
   }
 
+  const words = text.split(" ");
+  let runningIdx = 0;
+
   return (
-    <span
-      style={{
-        display: "inline-block",
-        opacity: 0,
-        animation: "galaxyPhraseRise 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards",
-        animationDelay: `${delayMs}ms`,
-        willChange: "opacity, transform",
-      }}
-    >
-      {text}
-    </span>
+    <>
+      {words.map((word, wIdx) => {
+        const chars = word.split("");
+        const wordNode = (
+          <span key={`${word}-${wIdx}`} style={{ display: "inline-block", whiteSpace: "nowrap" }}>
+            {chars.map((ch, cIdx) => {
+              const delayMs = runningIdx * charStepMs;
+              runningIdx++;
+              return (
+                <span
+                  key={`${wIdx}-${cIdx}`}
+                  style={{
+                    display: "inline-block",
+                    opacity: 0,
+                    animation: "galaxyCharWrite 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+                    animationDelay: `${delayMs}ms`,
+                  }}
+                >
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
+        );
+        runningIdx++;
+        return (
+          <React.Fragment key={`frag-${wIdx}`}>
+            {wordNode}
+            {wIdx < words.length - 1 ? " " : null}
+          </React.Fragment>
+        );
+      })}
+    </>
   );
 }
 
-function UmarSignatureSvg({ reducedMotion = false }: { reducedMotion?: boolean }) {
+const GALAXY_VISIT_STORAGE_KEY = "gheli_galaxy_visit_count";
+let galaxyLoadCountedInWindow = false;
+
+function LiterallySigningSignature({
+  reducedMotion = false,
+}: {
+  name?: string;
+  reducedMotion?: boolean;
+}) {
+  const dashRef = useRef<SVGPathElement>(null);
+  const nameRef = useRef<SVGPathElement>(null);
+  const underRef = useRef<SVGPathElement>(null);
+
+  useEffect(() => {
+    const dash = dashRef.current;
+    const sig = nameRef.current;
+    const under = underRef.current;
+
+    const initStroke = (el: SVGGeometryElement | null) => {
+      if (!el) return 0;
+      const len = el.getTotalLength();
+      gsap.set(el, { strokeDasharray: len, strokeDashoffset: reducedMotion ? 0 : len });
+      return len;
+    };
+
+    initStroke(dash);
+    initStroke(sig);
+    initStroke(under);
+
+    if (reducedMotion) return;
+
+    const tl = gsap.timeline();
+    if (dash) tl.to(dash, { strokeDashoffset: 0, duration: 0.34, ease: "power2.out" }, 0.15);
+    if (sig) tl.to(sig, { strokeDashoffset: 0, duration: 1.65, ease: "power1.inOut" }, 0.42);
+    if (under) tl.to(under, { strokeDashoffset: 0, duration: 0.58, ease: "power2.out" }, 1.85);
+
+    return () => {
+      tl.kill();
+    };
+  }, [reducedMotion]);
+
   return (
-    <svg
-      viewBox="0 0 280 96"
-      role="img"
-      aria-label="— Umar"
+    <div
       style={{
-        width: "clamp(150px, 34vw, 235px)",
-        height: "auto",
-        overflow: "visible",
-        filter: "drop-shadow(0 0 12px rgba(255, 215, 130, 0.55))",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: "0.2rem",
+        marginTop: "0.85rem",
       }}
+      aria-label="— Umar"
     >
-      <defs>
-        <linearGradient id="umarInkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#FFE9B5" />
-          <stop offset="55%" stopColor="#FFD47C" />
-          <stop offset="100%" stopColor="#FFF2D6" />
-        </linearGradient>
-      </defs>
-      {/* Continuous connected handwritten "Umar" stroke path */}
-      <path
-        d="M 24 24 C 21 52, 22 71, 41 73 C 58 75, 67 48, 72 24 C 70 46, 68 65, 72 71 C 76 75, 85 57, 94 51 C 101 46, 105 57, 103 69 C 107 58, 116 48, 123 51 C 129 54, 127 66, 126 71 C 131 61, 140 50, 148 51 C 154 52, 152 67, 158 70 C 164 72, 173 55, 181 50 C 187 46, 194 50, 191 61 C 188 71, 174 73, 172 64 C 171 55, 183 47, 190 52 C 193 55, 191 68, 198 70 C 204 71, 213 55, 219 46 C 221 43, 220 65, 220 71 C 220 61, 222 49, 232 49 C 238 49, 236 66, 244 69 C 251 71, 260 63, 268 57"
+      <div
+        style={{
+          fontSize: "0.95rem",
+          color: "#E9C77D",
+          letterSpacing: "0.38em",
+          opacity: reducedMotion ? 1 : 0,
+          animation: reducedMotion ? undefined : "signSparkleFade 0.75s ease forwards",
+        }}
+        aria-hidden="true"
+      >
+        ✦
+      </div>
+      <svg
+        viewBox="0 0 218 56"
         fill="none"
-        stroke="url(#umarInkGrad)"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={
-          reducedMotion
-            ? undefined
-            : {
-              strokeDasharray: 720,
-              strokeDashoffset: 720,
-              animation: "umarSignatureDraw 2.15s cubic-bezier(0.32, 0.04, 0.24, 1) forwards",
-            }
-        }
-      />
-      {/* Delicate final ink sweep underline */}
-      <path
-        d="M 104 82 C 148 77, 198 76, 250 79"
-        fill="none"
-        stroke="rgba(255, 226, 158, 0.72)"
-        strokeWidth="1.65"
-        strokeLinecap="round"
-        style={
-          reducedMotion
-            ? undefined
-            : {
-              strokeDasharray: 160,
-              strokeDashoffset: 160,
-              animation: "umarSweepDraw 0.85s ease-out 1.55s forwards",
-            }
-        }
-      />
-    </svg>
+        aria-hidden="true"
+        style={{
+          width: "clamp(145px, 24vw, 224px)",
+          height: "auto",
+          overflow: "visible",
+          filter: "drop-shadow(0 2px 10px rgba(0, 0, 0, 0.96))",
+        }}
+      >
+        <path
+          ref={dashRef}
+          d="M 6 33 L 26 33"
+          stroke="#FFF2D8"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
+        <path
+          ref={nameRef}
+          d="M 40 12 C 37 32, 42 44, 54 44 C 65 44, 70 29, 73 10 C 70 26, 69 36, 74 40 C 78 31, 83 25, 88 25 C 92 25, 93 31, 92 40 C 96 29, 101 25, 106 25 C 110 25, 111 32, 110 40 C 113 29, 118 25, 123 25 C 127 25, 128 34, 129 40 C 131 41, 134 38, 138 32 C 141 26, 148 25, 150 29 C 147 25, 137 27, 135 36 C 134 41, 141 43, 147 36 C 150 32, 152 29, 152 27 C 151 34, 152 40, 156 40 C 159 38, 162 30, 165 26 C 167 29, 172 27, 175 26 C 172 32, 171 38, 176 40 C 181 41, 187 37, 192 34"
+          stroke="#FFF2D8"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          ref={underRef}
+          d="M 42 49 C 86 46, 138 44, 188 47"
+          stroke="#E9C77D"
+          strokeWidth="1.45"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
   );
 }
 
@@ -208,20 +277,67 @@ export function MemoryGalaxyScene() {
   const [modalImgReady, setModalImgReady] = useState(false);
   const [reducedMotionUI, setReducedMotionUI] = useState(false);
   const [finalePhase, setFinalePhase] = useState<number>(0);
-  const [finaleCycle, setFinaleCycle] = useState<number>(0);
+  const [isSecondAppearance, setIsSecondAppearance] = useState(false);
+  const [secondMsgPhase, setSecondMsgPhase] = useState<"hidden" | "visible" | "done">("hidden");
+  const [cornersEmerged, setCornersEmerged] = useState(false);
   const selectedSrcRef = useRef<string | null>(null);
   selectedSrcRef.current = selectedSrc;
 
-  // Continuous optical blur + dim driver synced directly to the single monotonic cycle clock (no extra timers)
+  // Track intentional galaxy entries cleanly (StrictMode-safe; survives reload or replay return)
+  useEffect(() => {
+    const mountedAt = performance.now();
+    if (!galaxyLoadCountedInWindow) {
+      galaxyLoadCountedInWindow = true;
+      try {
+        const prev = Number(window.localStorage.getItem(GALAXY_VISIT_STORAGE_KEY) || "0");
+        const next = Number.isFinite(prev) ? prev + 1 : 1;
+        window.localStorage.setItem(GALAXY_VISIT_STORAGE_KEY, String(next));
+        if (next >= 2) {
+          setIsSecondAppearance(true);
+        }
+      } catch {}
+    }
+
+    return () => {
+      // Only allow next entry to increment if this wasn't an immediate React StrictMode remount
+      if (performance.now() - mountedAt > 800) {
+        galaxyLoadCountedInWindow = false;
+      }
+    };
+  }, []);
+
+  // Second galaxy appearance: unblurred "Enjoy your personal galaxy, Shruti." + atmospheric corner portraits
+  useEffect(() => {
+    if (!isSecondAppearance) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setCornersEmerged(true);
+      setSecondMsgPhase("visible");
+      const tDone = window.setTimeout(() => setSecondMsgPhase("done"), 7200);
+      return () => clearTimeout(tDone);
+    }
+
+    const tCorners = window.setTimeout(() => setCornersEmerged(true), 850);
+    const tMsgIn = window.setTimeout(() => setSecondMsgPhase("visible"), 1500);
+    const tMsgOut = window.setTimeout(() => setSecondMsgPhase("done"), 8800);
+    return () => {
+      clearTimeout(tCorners);
+      clearTimeout(tMsgIn);
+      clearTimeout(tMsgOut);
+    };
+  }, [isSecondAppearance]);
+
+  // Continuous optical blur + dim driver synced directly to the single monotonic clock
   const finaleVisualRef = useRef<{ blurMix: number }>({ blurMix: 0 });
 
-  // Milky Way Cinema Finale & Repeatable 23-Second Text Cycle (zero WebGL reset/teardown):
-  // - 0s -> 24.8s: Pure unobstructed bright Milky Way exploration
-  // - 24.8s (inCycle = 0ms): Background gradually darkens & softens via GPU blur
-  // - 26.0s (inCycle = 1200ms): Beat 1 -> Beat 4 -> Umar SVG signature (45.4s, finishes ~47.55s)
-  // - 48.2s (inCycle = 23400ms, 0.8s earlier than prior 49.0s): Text fades cleanly to 0 over 1.0s
-  // - 48.6s -> 50.4s: Darkened/blurred galaxy restores smoothly to full brightness & sharpness
-  // - Continues breathing unobstructed until next 46s cycle boundary (23s window + 23s unobstructed galaxy)
+  // Milky Way Cinema Finale:
+  // - 0s -> 25.0s: Pure unobstructed bright Milky Way starfield exploration
+  // - 25.0s: Backdrop dim & blur ramp in gently over 1.2s
+  // - 26.2s -> 42.6s: Beats 1..4 write themselves sequentially in clean, classy typography
+  // - 42.6s: Beat 5 signature literally signs "— Umar" with ink-flow & flourish
+  // - 45.4s -> 49.0s: Full message rests gracefully for reading (total text screen = exactly 24.0s)
+  // - 49.0s: Text screen smoothly fades out over 1.6s, sharp Milky Way restores
+  // - 50.8s+: Remains pure sharp interactive galaxy forever (appears once only, never loops)
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotionUI(mq.matches);
@@ -231,7 +347,6 @@ export function MemoryGalaxyScene() {
     let elapsedMs = 0;
     let lastTick = performance.now();
     let prevPhase = 0;
-    let prevCycle = 0;
 
     const smoothstep01 = (t: number) => {
       const x = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -247,46 +362,49 @@ export function MemoryGalaxyScene() {
       elapsedMs += dt;
 
       let nextPhase = 0;
-      let nextCycle = 0;
       let blurMix = 0;
 
-      if (elapsedMs < 24800) {
+      // The text screen appears at 25.0s and fades out 1 full second earlier (48.0s)
+      if (elapsedMs < 25000) {
         nextPhase = 0;
         blurMix = 0;
+      } else if (elapsedMs < 26200) {
+        // 25.0s -> 26.2s: backdrop dim & blur ramp in (1.2s smooth cinematic breathing room)
+        nextPhase = 1;
+        blurMix = smoothstep01((elapsedMs - 25000) / 1200);
+      } else if (elapsedMs < 29000) {
+        // 26.2s -> 29.0s: Beat 1 appears & writes itself
+        nextPhase = 2;
+        blurMix = 1;
+      } else if (elapsedMs < 33000) {
+        // 29.0s -> 33.0s: Beat 2 appears & writes itself
+        nextPhase = 3;
+        blurMix = 1;
+      } else if (elapsedMs < 38000) {
+        // 33.0s -> 38.0s: Beat 3 appears & writes itself
+        nextPhase = 4;
+        blurMix = 1;
+      } else if (elapsedMs < 42200) {
+        // 38.0s -> 42.2s: Beat 4 appears & writes itself
+        nextPhase = 5;
+        blurMix = 1;
+      } else if (elapsedMs < 48000) {
+        // 42.2s -> 48.0s: Beat 5 (Connected SVG signature traces & rests peacefully)
+        nextPhase = 6;
+        blurMix = 1;
+      } else if (elapsedMs < 49800) {
+        // 48.0s (1 full second earlier fade-out endpoint!) -> 49.8s:
+        // Text screen fades out gently and sharp Milky Way restores
+        nextPhase = 7;
+        blurMix = 1 - smoothstep01((elapsedMs - 48000) / 1800);
       } else {
-        const cycleDur = 46000;
-        const postStart = elapsedMs - 24800;
-        nextCycle = Math.floor(postStart / cycleDur);
-        const inCycle = postStart % cycleDur;
-
-        // Smooth blur + dim ramp in over 1.4s starting at 24.8s (inCycle 0..1400ms)
-        if (inCycle < 1400) {
-          blurMix = smoothstep01(inCycle / 1400);
-        } else if (inCycle < 23800) {
-          blurMix = 1;
-        } else if (inCycle < 25600) {
-          // Restore full sharp bright Milky Way gently over 1.8s right after text fade starts
-          blurMix = 1 - smoothstep01((inCycle - 23800) / 1800);
-        } else {
-          blurMix = 0;
-        }
-
-        if (inCycle < 1200) nextPhase = 1;        // 24.8s -> 26.0s backdrop darkening & softening
-        else if (inCycle < 4400) nextPhase = 2;   // 26.0s Beat 1
-        else if (inCycle < 9000) nextPhase = 3;   // 29.2s Beat 2
-        else if (inCycle < 15600) nextPhase = 4;  // 33.8s Beat 3
-        else if (inCycle < 20600) nextPhase = 5;  // 40.4s Beat 4
-        else if (inCycle < 23400) nextPhase = 6;  // 45.4s Umar handwriting signature
-        else if (inCycle < 26000) nextPhase = 7;  // 48.2s (0.8s earlier!) text fades out cleanly, then galaxy restores
-        else nextPhase = 0;                       // Pure sharp Milky Way breathing interval
+        // 49.8s+: Completely finished! Stays hidden forever (appears once only).
+        nextPhase = 8;
+        blurMix = 0;
       }
 
       finaleVisualRef.current.blurMix = blurMix;
 
-      if (nextCycle !== prevCycle) {
-        prevCycle = nextCycle;
-        setFinaleCycle(nextCycle);
-      }
       if (nextPhase !== prevPhase) {
         prevPhase = nextPhase;
         setFinalePhase(nextPhase);
@@ -374,21 +492,21 @@ export function MemoryGalaxyScene() {
     controls.addEventListener("start", onControlStart);
     controls.addEventListener("end", onControlEnd);
 
-    // 1. Astronomical Milky Way barred-spiral starfield with ShaderMaterial (per-star size, dust lanes, twinkling)
+    // 1. Dense, richly multi-colored Milky Way barred-spiral starfield (72k desktop / 38k mobile)
     const params = {
-      count: isMobile ? 11500 : 25000,
+      count: isMobile ? 38000 : 72000,
       radius: 2.98,
       branches: 4,
-      spin: 2.85,
+      spin: 3.15,
       insideColor: "#FFFDF8",
-      goldColor: "#FFE4A6",
-      ivoryWhite: "#F6F8FF",
-      roseColor: "#DFA0C4",
-      magentaColor: "#D178B5",
-      lavenderColor: "#B79AF2",
-      violetColor: "#8E6AE0",
-      cyanColor: "#78C7FF",
-      blueWhiteColor: "#D9ECFF",
+      goldColor: "#FFCE73",
+      ivoryWhite: "#F8FAFF",
+      roseColor: "#E87AB5",
+      magentaColor: "#B975F5",
+      lavenderColor: "#C5A6FF",
+      violetColor: "#8C68E8",
+      cyanColor: "#7ED2FF",
+      blueWhiteColor: "#5AA2FF",
     };
 
     const starGlowTex = createStarGlowTexture();
@@ -410,9 +528,10 @@ export function MemoryGalaxyScene() {
     const cViolet = new THREE.Color(params.violetColor);
     const cCyan = new THREE.Color(params.cyanColor);
     const cBlueWhite = new THREE.Color(params.blueWhiteColor);
+    const multiColorPool = [cGold, cRose, cMagenta, cLavender, cViolet, cCyan, cBlueWhite, cWhite];
     const tmpColor = new THREE.Color();
 
-    const barAngle = 0.38;
+    const barAngle = -0.58;
     const cosB = Math.cos(barAngle);
     const sinB = Math.sin(barAngle);
 
@@ -425,82 +544,84 @@ export function MemoryGalaxyScene() {
       const negY = Math.random() < 0.5 ? 1 : -1;
       const negZ = Math.random() < 0.5 ? 1 : -1;
 
-      // Dense, bright central galactic bar (~16% of stars) feeding the two primary spiral arms
-      if (placed % 6 === 0) {
-        const barAlong = (Math.random() - 0.5) * 1.15;
-        const barFrac = Math.min(1, Math.abs(barAlong) / 0.58);
-        const barAcross = Math.pow(Math.random(), 2.2) * negZ * (0.24 - barFrac * 0.08);
+      // Dense, bright central galactic bar (~14% of stars) feeding the spiral arms across view cleanly
+      if (placed % 7 === 0) {
+        const uAlong = (Math.random() + Math.random()) - 1.0;
+        const barAlong = uAlong * 0.65;
+        const barFrac = Math.min(1, Math.abs(barAlong) / 0.65);
+        const uAcross = (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
+        const barAcross = uAcross * (0.62 - barFrac * 0.24);
         positions[i3] = barAlong * cosB - barAcross * sinB;
         positions[i3 + 1] = Math.pow(Math.random(), 2.7) * negY * 0.16 * (1 - barFrac * 0.45);
         positions[i3 + 2] = barAlong * sinB + barAcross * cosB;
 
         tmpColor.copy(cInside).lerp(cGold, barFrac * 0.85);
-        if (Math.random() > 0.72) tmpColor.lerp(cWhite, 0.35);
+        if (Math.random() > 0.7) tmpColor.lerp(cRose, 0.32);
         colors[i3] = tmpColor.r;
         colors[i3 + 1] = tmpColor.g;
         colors[i3 + 2] = tmpColor.b;
 
-        const isBrightStar = Math.random() > 0.86;
-        sizesAttr[placed] = isBrightStar ? 2.4 + Math.random() * 1.8 : 0.9 + Math.random() * 1.25;
-        alphasAttr[placed] = (0.68 + Math.random() * 0.32) * (1 - barFrac * 0.25);
+        const isBrightStar = Math.random() > 0.84;
+        sizesAttr[placed] = isBrightStar ? 2.5 + Math.random() * 2.0 : 1.0 + Math.random() * 1.4;
+        alphasAttr[placed] = (0.72 + Math.random() * 0.28) * (1 - barFrac * 0.2);
         phasesAttr[placed] = Math.random() * Math.PI * 2;
         placed++;
         continue;
       }
 
-      // Sweeping curved logarithmic spiral arms: 2 dense dominant arms (0, 2) + 2 finer spurs (1, 3)
-      const isOuterTrail = seedWalk % 6 === 0;
+      // Sweeping curved logarithmic spiral arms packed with multi-colored stars & subtle dust lanes
+      const isOuterTrail = seedWalk % 5 === 0;
       const r = isOuterTrail
         ? (0.45 + Math.pow(Math.random(), 0.9) * 0.62) * params.radius
-        : Math.pow(Math.random(), 1.65) * params.radius;
-      const armChoice = seedWalk % 7;
-      const branchIndex = armChoice < 3 ? 0 : armChoice < 6 ? 2 : seedWalk % 2 === 0 ? 1 : 3;
+        : Math.pow(Math.random(), 1.75) * params.radius;
+      const armChoice = seedWalk % 6;
+      const branchIndex = armChoice < 2 ? 0 : armChoice < 4 ? 2 : armChoice === 4 ? 1 : 3;
       const isMinorSpur = branchIndex === 1 || branchIndex === 3;
 
       const branchAngle = (branchIndex / params.branches) * Math.PI * 2 + barAngle;
-      const spinAngle = r * params.spin + Math.log(1 + r * 2.4) * 0.68;
+      const spinAngle = r * params.spin + Math.log(1 + r * 2.3) * 0.64;
 
-      // Angular offset from arm ridge: negative = inner concave trailing side (carves dark dust lanes!)
       const gaussianApprox = ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2.0;
-      const angularWidth = (isMinorSpur ? 0.24 : 0.32) * (0.52 + 0.55 * (r / params.radius));
+      const angularWidth = (isMinorSpur ? 0.28 : 0.36) * (0.55 + 0.6 * (r / params.radius));
       const deltaAngle = gaussianApprox * angularWidth;
 
-      // Carve subtle astronomical dark dust lanes on the inner concave edge of primary spiral arms
-      if (!isMinorSpur && r > 0.38 && r < 2.45 && deltaAngle > -0.18 && deltaAngle < -0.045) {
-        if (Math.random() < 0.72) continue;
+      // Subtle inner concave dark dust lanes
+      if (!isMinorSpur && r > 0.42 && r < 2.35 && deltaAngle > -0.16 && deltaAngle < -0.05) {
+        if (Math.random() < 0.42) continue;
       }
 
       const finalAngle = branchAngle + spinAngle + deltaAngle;
-      const radialJitter = (Math.random() - 0.5) * (0.08 + r * 0.08);
+      const radialJitter = (Math.random() - 0.5) * (0.1 + r * 0.09);
       const radiusActual = Math.max(0.05, r + radialJitter);
 
       positions[i3] = Math.cos(finalAngle) * radiusActual;
       positions[i3 + 1] =
-        Math.pow(Math.random(), 2.9) * negY * (0.065 + Math.exp(-r * 2.0) * 0.38);
+        Math.pow(Math.random(), 2.8) * negY * (0.08 + Math.exp(-r * 2.0) * 0.4);
       positions[i3 + 2] = Math.sin(finalAngle) * radiusActual;
 
-      // Coherent galactic stellar population colors with organic temperature variation (no discrete bands)
+      // Rich coherent multi-color stellar blend across ivory, champagne gold, rose, magenta, lavender, violet, cyan & cobalt blue
       const t = Math.min(1.12, r / params.radius);
-      const jitterT = Math.max(0, Math.min(1, t + (Math.random() - 0.5) * 0.16));
-      if (jitterT < 0.22) {
-        tmpColor.copy(cInside).lerp(cGold, jitterT / 0.22);
-      } else if (jitterT < 0.45) {
-        const u = (jitterT - 0.22) / 0.23;
-        tmpColor.copy(cGold).lerp(Math.random() > 0.45 ? cRose : cWhite, u);
-      } else if (jitterT < 0.72) {
-        const u = (jitterT - 0.45) / 0.27;
-        const midTarget = deltaAngle > 0.04 ? cBlueWhite : Math.random() > 0.5 ? cLavender : cMagenta;
-        tmpColor.copy(cWhite).lerp(midTarget, 0.55 + 0.45 * u);
+      const jitterT = Math.max(0, Math.min(1, t + (Math.random() - 0.5) * 0.2));
+      if (jitterT < 0.18) {
+        tmpColor.copy(cInside).lerp(cGold, jitterT / 0.18);
+      } else if (jitterT < 0.42) {
+        const u = (jitterT - 0.18) / 0.24;
+        tmpColor.copy(cGold).lerp(Math.random() > 0.35 ? cRose : cWhite, u);
+      } else if (jitterT < 0.68) {
+        const u = (jitterT - 0.42) / 0.26;
+        tmpColor.copy(cRose).lerp(Math.random() > 0.4 ? cMagenta : cLavender, u);
+      } else if (jitterT < 0.88) {
+        const u = (jitterT - 0.68) / 0.2;
+        tmpColor.copy(cMagenta).lerp(Math.random() > 0.4 ? cBlueWhite : cViolet, u);
       } else {
-        const u = (jitterT - 0.72) / 0.28;
-        const outerTarget =
-          deltaAngle > 0.03 ? (Math.random() > 0.42 ? cCyan : cBlueWhite) : Math.random() > 0.5 ? cViolet : cLavender;
-        tmpColor.copy(cBlueWhite).lerp(outerTarget, 0.4 + 0.6 * u);
+        const u = (jitterT - 0.88) / 0.12;
+        tmpColor.copy(cBlueWhite).lerp(cCyan, u);
       }
 
-      // Subtle star-forming pink/magenta/ivory accents along bright ridges
-      if (Math.random() > 0.91 && t > 0.25 && t < 0.85) {
-        tmpColor.lerp(Math.random() > 0.5 ? cMagenta : cInside, 0.42);
+      // Natural sparkling multicolored stellar diversity mixed throughout arms
+      if (Math.random() > 0.68) {
+        const accent = multiColorPool[seedWalk % multiColorPool.length];
+        tmpColor.lerp(accent, 0.45 + Math.random() * 0.35);
       }
 
       colors[i3] = tmpColor.r;
@@ -508,21 +629,17 @@ export function MemoryGalaxyScene() {
       colors[i3 + 2] = tmpColor.b;
 
       const tier = Math.random();
-      if (tier > 0.955) {
-        // Rare bright supergiant stars
-        sizesAttr[placed] = 3.2 + Math.random() * 2.1;
-        alphasAttr[placed] = 0.85 + Math.random() * 0.15;
-      } else if (tier > 0.72) {
-        // Medium spiral arm stars
-        sizesAttr[placed] = 1.6 + Math.random() * 1.3;
-        alphasAttr[placed] = 0.58 + Math.random() * 0.34;
+      if (tier > 0.945) {
+        sizesAttr[placed] = 3.5 + Math.random() * 2.4;
+        alphasAttr[placed] = 0.9 + Math.random() * 0.1;
+      } else if (tier > 0.66) {
+        sizesAttr[placed] = 1.75 + Math.random() * 1.4;
+        alphasAttr[placed] = 0.66 + Math.random() * 0.3;
       } else {
-        // Fine luminous Milky Way stardust
-        sizesAttr[placed] = 0.65 + Math.random() * 0.9;
-        alphasAttr[placed] = 0.28 + Math.random() * 0.36;
+        sizesAttr[placed] = 0.85 + Math.random() * 0.95;
+        alphasAttr[placed] = 0.38 + Math.random() * 0.38;
       }
-      // Brighter near inner bulge & primary spiral ridge
-      alphasAttr[placed] *= (isMinorSpur ? 0.76 : 1.0) * (1.0 - t * 0.18) * (deltaAngle > -0.02 ? 1.05 : 0.78);
+      alphasAttr[placed] *= (isMinorSpur ? 0.82 : 1.0) * (1.0 - t * 0.14);
       phasesAttr[placed] = negX * (Math.random() * Math.PI * 2);
       placed++;
     }
@@ -540,7 +657,8 @@ export function MemoryGalaxyScene() {
       uniforms: {
         uTime: { value: 0 },
         uPixelRatio: { value: dprCap },
-        uScale: { value: isMobile ? 4.8 : 4.2 },
+        uScale: { value: isMobile ? 5.2 : 4.5 },
+        uAwaken: { value: reducedMotion ? 1.0 : 0.0 },
       },
       vertexShader: `
         attribute float aSize;
@@ -551,13 +669,16 @@ export function MemoryGalaxyScene() {
         uniform float uTime;
         uniform float uPixelRatio;
         uniform float uScale;
+        uniform float uAwaken;
         void main() {
           vColor = color;
           float twinkle = 0.88 + 0.12 * sin(uTime * 1.35 + aPhase);
-          vAlpha = aAlpha * twinkle;
+          float radialDist = length(position.xz) / 3.05;
+          float awakenMask = smoothstep(radialDist - 0.25, radialDist + 0.08, uAwaken * 1.34);
+          vAlpha = aAlpha * twinkle * awakenMask;
           vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
           float dist = max(0.32, -mvPos.z);
-          gl_PointSize = clamp(aSize * uScale * uPixelRatio / dist, 1.15, 22.0);
+          gl_PointSize = clamp(aSize * uScale * uPixelRatio / dist, 1.2, 24.0);
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -568,10 +689,10 @@ export function MemoryGalaxyScene() {
           vec2 uv = gl_PointCoord - vec2(0.5);
           float d2 = dot(uv, uv) * 4.0;
           if (d2 > 1.0) discard;
-          float core = exp(-d2 * 12.0);
-          float halo = exp(-d2 * 3.4) * 0.48;
+          float core = exp(-d2 * 11.0);
+          float halo = exp(-d2 * 3.2) * 0.54;
           float intensity = (core + halo) * vAlpha;
-          vec3 starCol = mix(vColor, vec3(1.0, 0.99, 0.96), core * 0.65);
+          vec3 starCol = mix(vColor, vec3(1.0, 0.99, 0.96), core * 0.55);
           gl_FragColor = vec4(starCol * intensity, intensity);
         }
       `,
@@ -584,30 +705,32 @@ export function MemoryGalaxyScene() {
     const starPoints = new THREE.Points(pointsGeo, pointsMat);
     galaxyRoot.add(starPoints);
 
-    // Soft volumetric-looking nebula & H-II clouds nestled along & between spiral arms
-    const nebulaCount = isMobile ? 160 : 320;
+    // Rich multicolored glowing nebula dust band & H-II star-forming clouds
+    const nebulaCount = isMobile ? 680 : 1350;
     const nebulaGeo = new THREE.BufferGeometry();
     const nebulaPos = new Float32Array(nebulaCount * 3);
     const nebulaCol = new Float32Array(nebulaCount * 3);
     for (let i = 0; i < nebulaCount; i++) {
       const i3 = i * 3;
       const neg = Math.random() < 0.5 ? 1 : -1;
-      const r = (0.14 + Math.pow(Math.random(), 0.92) * 0.9) * params.radius;
-      const spinAngle = r * params.spin + Math.log(1 + r * 2.4) * 0.68;
+      const r = (0.14 + Math.pow(Math.random(), 0.92) * 0.94) * params.radius;
+      const spinAngle = r * params.spin + Math.log(1 + r * 2.3) * 0.64;
       const branchAngle = ((i % params.branches) / params.branches) * Math.PI * 2 + barAngle;
-      const angOffset = (Math.random() - 0.5) * (0.28 + r * 0.14);
+      const angOffset = (Math.random() - 0.5) * (0.3 + r * 0.16);
 
       nebulaPos[i3] = Math.cos(branchAngle + spinAngle + angOffset) * r;
-      nebulaPos[i3 + 1] = Math.pow(Math.random(), 2.2) * neg * 0.09;
+      nebulaPos[i3 + 1] = Math.pow(Math.random(), 2.2) * neg * 0.11;
       nebulaPos[i3 + 2] = Math.sin(branchAngle + spinAngle + angOffset) * r;
 
       const t = r / params.radius;
       if (t < 0.28) {
         tmpColor.copy(cGold).lerp(cRose, t / 0.28);
-      } else if (t < 0.62) {
-        tmpColor.copy(cRose).lerp(Math.random() > 0.5 ? cViolet : cMagenta, (t - 0.28) / 0.34);
+      } else if (t < 0.58) {
+        tmpColor.copy(cRose).lerp(cMagenta, (t - 0.28) / 0.3);
+      } else if (t < 0.82) {
+        tmpColor.copy(cMagenta).lerp(cBlueWhite, (t - 0.58) / 0.24);
       } else {
-        tmpColor.copy(cLavender).lerp(cCyan, Math.min(1, (t - 0.62) / 0.38));
+        tmpColor.copy(cBlueWhite).lerp(cCyan, Math.min(1, (t - 0.82) / 0.18));
       }
       nebulaCol[i3] = tmpColor.r;
       nebulaCol[i3 + 1] = tmpColor.g;
@@ -616,12 +739,12 @@ export function MemoryGalaxyScene() {
     nebulaGeo.setAttribute("position", new THREE.BufferAttribute(nebulaPos, 3));
     nebulaGeo.setAttribute("color", new THREE.BufferAttribute(nebulaCol, 3));
     const nebulaMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.36 : 0.42,
+      size: isMobile ? 0.30 : 0.28,
       map: nebulaGlowTex,
       sizeAttenuation: true,
       depthWrite: false,
       transparent: true,
-      opacity: 0.068,
+      opacity: 0.13,
       blending: THREE.AdditiveBlending,
       vertexColors: true,
     });
@@ -630,7 +753,7 @@ export function MemoryGalaxyScene() {
 
     // Dense, noticeably warmer & brighter central galactic bulge
     const coreGeo = new THREE.BufferGeometry();
-    const coreCount = isMobile ? 1100 : 2200;
+    const coreCount = isMobile ? 2000 : 3600;
     const corePos = new Float32Array(coreCount * 3);
     const coreCol = new Float32Array(coreCount * 3);
     const coreSizes = new Float32Array(coreCount);
@@ -663,6 +786,7 @@ export function MemoryGalaxyScene() {
       uTime: pointsMat.uniforms.uTime,
       uPixelRatio: pointsMat.uniforms.uPixelRatio,
       uScale: { value: isMobile ? 5.1 : 4.5 },
+      uAwaken: pointsMat.uniforms.uAwaken,
     };
     const corePoints = new THREE.Points(coreGeo, coreMat);
     galaxyRoot.add(corePoints);
@@ -685,7 +809,7 @@ export function MemoryGalaxyScene() {
     galaxyRoot.add(coreHaloSprite);
 
     // Distant deep-space background starfield
-    const bgCount = isMobile ? 420 : 720;
+    const bgCount = isMobile ? 650 : 1100;
     const bgGeo = new THREE.BufferGeometry();
     const bgPos = new Float32Array(bgCount * 3);
     for (let i = 0; i < bgCount; i++) {
@@ -729,7 +853,7 @@ export function MemoryGalaxyScene() {
     }> = [];
     const raycastSprites: THREE.Sprite[] = [];
 
-    const spriteCount = isMobile ? 120 : 190;
+    const spriteCount = isMobile ? 260 : 380;
     let isDisposed = false;
 
     const PLANET_RIMS = [
@@ -871,30 +995,36 @@ export function MemoryGalaxyScene() {
       }
     };
 
-    // Decode & upload 1 planet texture per yielded frame after brief entry settle -> smooth 60 FPS fly-in
+    // Decode & upload planet textures quickly in parallel async batches (~1s total, zero mount freeze)
     (async () => {
-      await new Promise<void>((res) => setTimeout(res, 220));
       const valid: Array<{ item: MemoryMedia; mat: THREE.SpriteMaterial }> = [];
-      for (let idx = 0; idx < ALL_MEMORY_MEDIA.length; idx++) {
+      const batchSize = 8;
+      for (let start = 0; start < ALL_MEMORY_MEDIA.length; start += batchSize) {
         if (isDisposed) return;
-        const item = ALL_MEMORY_MEDIA[idx];
-        const rimVariant = PLANET_RIMS[idx % PLANET_RIMS.length];
-        const tex = await createCelestialPlanetTexture(item.src, rimVariant, {
-          fx: item.fx ?? 0.5,
-          fy: item.fy ?? 0.42,
-        });
-        if (tex && !isDisposed) {
-          createdTextures.push(tex);
-          const mat = new THREE.SpriteMaterial({
-            map: tex,
-            transparent: true,
-            opacity: 0.95,
-            depthWrite: false,
-          });
-          createdMaterials.push(mat);
-          valid.push({ item, mat });
+        const slice = ALL_MEMORY_MEDIA.slice(start, start + batchSize);
+        const batchResults = await Promise.all(
+          slice.map(async (item, localIdx) => {
+            const idx = start + localIdx;
+            const rimVariant = PLANET_RIMS[idx % PLANET_RIMS.length];
+            const tex = await createCelestialPlanetTexture(item.src, rimVariant, {
+              fx: item.fx ?? 0.5,
+              fy: item.fy ?? 0.42,
+            });
+            if (!tex || isDisposed) return null;
+            createdTextures.push(tex);
+            const mat = new THREE.SpriteMaterial({
+              map: tex,
+              transparent: true,
+              opacity: 0.95,
+              depthWrite: false,
+            });
+            createdMaterials.push(mat);
+            return { item, mat };
+          })
+        );
+        for (const r of batchResults) {
+          if (r) valid.push(r);
         }
-        await new Promise<void>((res) => setTimeout(res, 18));
       }
 
       if (isDisposed || valid.length === 0) return;
@@ -903,19 +1033,22 @@ export function MemoryGalaxyScene() {
       const otherEntries = valid.filter((v) => !v.item.src.includes("/images/shruti/"));
 
       const shuffledOrder: typeof valid = [];
-      const maxRounds = 12;
+      const maxRounds = 18;
       for (let round = 0; round < maxRounds; round++) {
-        const roundShruti = [...shrutiEntries].sort(() => Math.random() - 0.5);
-        for (let k = 0; k < roundShruti.length; k++) {
-          if (
-            shuffledOrder.length > 0 &&
-            shuffledOrder[shuffledOrder.length - 1].item.src === roundShruti[k].item.src &&
-            roundShruti.length > 1
-          ) {
-            const swapIdx = (k + 1) % roundShruti.length;
-            [roundShruti[k], roundShruti[swapIdx]] = [roundShruti[swapIdx], roundShruti[k]];
+        // Two full passes of Shruti's portraits per round so her photos richly crowd the spiral arms
+        for (let sub = 0; sub < 2; sub++) {
+          const roundShruti = [...shrutiEntries].sort(() => Math.random() - 0.5);
+          for (let k = 0; k < roundShruti.length; k++) {
+            if (
+              shuffledOrder.length > 0 &&
+              shuffledOrder[shuffledOrder.length - 1].item.src === roundShruti[k].item.src &&
+              roundShruti.length > 1
+            ) {
+              const swapIdx = (k + 1) % roundShruti.length;
+              [roundShruti[k], roundShruti[swapIdx]] = [roundShruti[swapIdx], roundShruti[k]];
+            }
+            shuffledOrder.push(roundShruti[k]);
           }
-          shuffledOrder.push(roundShruti[k]);
         }
         if (otherEntries.length > 0) {
           shuffledOrder.push(otherEntries[round % otherEntries.length]);
@@ -923,11 +1056,11 @@ export function MemoryGalaxyScene() {
       }
 
       // O(1) spatial hash grid prevents O(N^2) spacing checks across candidate attempts
-      const gridCell = 1.08;
+      const gridCell = 0.72;
       const spatialGrid = new Map<string, Array<{ x: number; y: number; z: number; src: string }>>();
       const cellKey = (gx: number, gz: number) => `${gx},${gz}`;
-      const minSamePhotoDistSq = 1.05 * 1.05;
-      const minAnyPhotoDistSq = 0.24 * 0.24;
+      const minSamePhotoDistSq = 0.62 * 0.62;
+      const minAnyPhotoDistSq = 0.14 * 0.14;
 
       for (let i = 0; i < spriteCount; i++) {
         if (isDisposed) return;
@@ -937,8 +1070,8 @@ export function MemoryGalaxyScene() {
         let bestZ = 0;
         let bestR = 0.5;
 
-        for (let attempt = 0; attempt < 18; attempt++) {
-          const r = 0.32 + Math.pow(Math.random(), 1.02) * (params.radius - 0.18);
+        for (let attempt = 0; attempt < 22; attempt++) {
+          const r = 0.24 + Math.pow(Math.random(), 1.0) * (params.radius - 0.12);
           const spinAngle = r * params.spin + Math.log(1 + r * 2.4) * 0.68;
           const branchIdx = (i + attempt) % params.branches;
           const branchAngle = (branchIdx / params.branches) * Math.PI * 2 + barAngle;
@@ -991,7 +1124,7 @@ export function MemoryGalaxyScene() {
         const sprite = new THREE.Sprite(entry.mat);
         sprite.position.set(bestX, bestY, bestZ);
 
-        const isHeroPlanet = i % 5 === 0;
+        const isHeroPlanet = i % 4 === 0;
         const baseScale = isMobile
           ? isHeroPlanet
             ? 0.14 + Math.random() * 0.035
@@ -1229,11 +1362,24 @@ export function MemoryGalaxyScene() {
     let rafId = 0;
     let prevTime = performance.now();
     let isTabHidden = document.hidden;
+    let awakenElapsed = reducedMotion ? 3.2 : 0;
 
     const tick = (now: number) => {
       if (isDisposed || isTabHidden) return;
       const dt = Math.min((now - prevTime) / 1000, 0.05);
       prevTime = now;
+
+      // Smooth luminous core-outward awakening reveal integrated directly into Chapter 12 mount
+      if (awakenElapsed < 3.2) {
+        awakenElapsed = Math.min(3.2, awakenElapsed + dt);
+        const ap = awakenElapsed / 3.2;
+        const easedAwaken = 1 - Math.pow(1 - ap, 2.4);
+        pointsMat.uniforms.uAwaken.value = easedAwaken;
+        nebulaMat.opacity = 0.13 * easedAwaken;
+        // Core blooms warmly first, then settles naturally into galactic bulge
+        const coreFlash = Math.sin(Math.min(1, ap * 1.45) * Math.PI) * 0.42;
+        coreHaloMat.opacity = 0.46 * Math.min(1, ap * 2.2) + coreFlash;
+      }
 
       if (focusAnim.active) {
         focusAnim.elapsed += dt;
@@ -1452,59 +1598,182 @@ export function MemoryGalaxyScene() {
         </div>
       )}
 
-          {/* Galaxy-Embedded Luminous Finale Overlay (WebGL background blurs/darkens gently behind crisp text;
-              text fades out 0.8s earlier at 48.2s -> completely invisible as sharp galaxy restores) */}
+      {/* Second-Appearance Atmospheric Corner Portraits & Unblurred Personal Dedication */}
+      {isSecondAppearance && (
+        <>
+          {/* Upper-Left Portrait (1000019963.jpg) emerging gracefully from cosmic light */}
           <div
-            key={finaleCycle}
-            aria-live="polite"
+            aria-hidden="true"
             style={{
               position: "fixed",
-              inset: 0,
-              background: reducedMotionUI
-                ? "radial-gradient(ellipse 80% 72% at 50% 48%, rgba(5, 4, 14, 0.78) 0%, rgba(2, 2, 8, 0.92) 100%)"
-                : "radial-gradient(ellipse 85% 75% at 50% 48%, rgba(4, 3, 12, 0.16) 0%, rgba(2, 2, 8, 0.44) 100%)",
-              opacity: finalePhase >= 1 && finalePhase < 7 ? 1 : 0,
-              transition:
-                finalePhase === 7
-                  ? "opacity 1.0s cubic-bezier(0.22, 1, 0.36, 1)"
-                  : "opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1)",
+              top: "max(3.8rem, calc(var(--safe-top) + 3.0rem))",
+              left: "max(0.75rem, var(--safe-left))",
+              width: "clamp(108px, 16vw, 220px)",
+              aspectRatio: "1 / 1.15",
+              zIndex: 18,
               pointerEvents: "none",
-              zIndex: 35,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "2rem 1.5rem",
-              textAlign: "center",
+              opacity: cornersEmerged && finalePhase < 1 ? 0.76 : cornersEmerged ? 0.24 : 0,
+              transform: cornersEmerged ? "scale(1) translateY(0)" : "scale(0.92) translateY(8px)",
+              transition: "opacity 2.8s cubic-bezier(0.22, 1, 0.36, 1), transform 3.2s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
-            {finalePhase >= 2 && (
-              <div
-                style={{
-                  maxWidth: "min(92vw, 44rem)",
-                  width: "100%",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "clamp(0.85rem, 2.4dvh, 1.45rem)",
-                }}
-              >
-                {/* Beat 1: And one last thing, Gheli... */}
+            <div
+              style={{
+                position: "absolute",
+                inset: "-24%",
+                background:
+                  "radial-gradient(ellipse at 50% 48%, rgba(233, 199, 125, 0.22) 0%, rgba(185, 117, 245, 0.12) 42%, transparent 72%)",
+                filter: "blur(14px)",
+              }}
+            />
+            <img
+              src="/images/shruti/1000019963.jpg"
+              alt=""
+              style={{
+                position: "relative",
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "50% 45%",
+                mixBlendMode: "screen",
+                filter: "brightness(1.04) contrast(1.1) saturate(0.88)",
+                maskImage:
+                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+                WebkitMaskImage:
+                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+              }}
+            />
+          </div>
+
+          {/* Upper-Right Portrait (1000019969.jpg) emerging gracefully from cosmic light */}
+          <div
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              top: "max(3.8rem, calc(var(--safe-top) + 3.0rem))",
+              right: "max(0.75rem, var(--safe-right))",
+              width: "clamp(108px, 16vw, 220px)",
+              aspectRatio: "1 / 1.15",
+              zIndex: 18,
+              pointerEvents: "none",
+              opacity: cornersEmerged && finalePhase < 1 ? 0.76 : cornersEmerged ? 0.24 : 0,
+              transform: cornersEmerged ? "scale(1) translateY(0)" : "scale(0.92) translateY(8px)",
+              transition: "opacity 3.1s cubic-bezier(0.22, 1, 0.36, 1), transform 3.4s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                inset: "-24%",
+                background:
+                  "radial-gradient(ellipse at 50% 48%, rgba(217, 166, 183, 0.22) 0%, rgba(126, 210, 255, 0.12) 42%, transparent 72%)",
+                filter: "blur(14px)",
+              }}
+            />
+            <img
+              src="/images/shruti/1000019969.jpg"
+              alt=""
+              style={{
+                position: "relative",
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "50% 34%",
+                mixBlendMode: "screen",
+                filter: "brightness(1.04) contrast(1.1) saturate(0.88)",
+                maskImage:
+                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+                WebkitMaskImage:
+                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+              }}
+            />
+          </div>
+
+          {/* Unblurred Floating Dedication Over Sharp Rotating Galaxy */}
+          <div
+            aria-live="polite"
+            className="galaxy-second-msg"
+            style={{
+              transform:
+                secondMsgPhase === "visible"
+                  ? "translate(-50%, 0)"
+                  : "translate(-50%, 8px)",
+              opacity: secondMsgPhase === "visible" ? 1 : 0,
+              transition: "opacity 1.2s ease, transform 1.2s ease",
+            }}
+          >
             <p
               style={{
                 fontFamily: "var(--font-serif)",
                 fontStyle: "italic",
-                fontSize: "clamp(1.55rem, 4.8vw, 2.65rem)",
+                fontSize: "clamp(1.18rem, 3.2vw, 1.85rem)",
                 fontWeight: 400,
-                color: "#FFF9F0",
+                letterSpacing: "0.025em",
+                color: "#FFF7E8",
                 textShadow:
-                  "0 0 22px rgba(255, 224, 165, 0.72), 0 0 44px rgba(233, 199, 125, 0.38), 0 4px 20px rgba(0, 0, 0, 0.95)",
-                lineHeight: 1.25,
+                  "0 2px 14px rgba(0, 0, 0, 0.96), 0 0 18px rgba(233, 199, 125, 0.32)",
                 margin: 0,
               }}
             >
-              <CosmicPhraseLine
+              Enjoy your personal galaxy, Shruti.
+            </p>
+          </div>
+        </>
+      )}
+
+      {/* Galaxy-Embedded Luminous Finale Overlay (WebGL background blurs/darkens gently behind crisp text;
+          Appears after 25s, fades out 1 full second earlier at 48s, and appears once only) */}
+      <div
+        aria-live="polite"
+        style={{
+          position: "fixed",
+          inset: 0,
+          background: reducedMotionUI
+            ? "radial-gradient(ellipse 80% 72% at 50% 48%, rgba(5, 4, 14, 0.78) 0%, rgba(2, 2, 8, 0.92) 100%)"
+            : "radial-gradient(ellipse 85% 75% at 50% 48%, rgba(4, 3, 12, 0.16) 0%, rgba(2, 2, 8, 0.44) 100%)",
+          opacity: finalePhase >= 1 && finalePhase < 7 ? 1 : 0,
+          transition:
+            finalePhase === 7
+              ? "opacity 1.6s cubic-bezier(0.22, 1, 0.36, 1)"
+              : "opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1)",
+          pointerEvents: "none",
+          zIndex: 35,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "2rem 1.5rem",
+          textAlign: "center",
+        }}
+      >
+        {finalePhase >= 2 && (
+          <div
+            style={{
+              maxWidth: "min(92vw, 44rem)",
+              width: "100%",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "clamp(0.85rem, 2.4dvh, 1.45rem)",
+            }}
+          >
+            {/* Beat 1: And one last thing, Gheli... */}
+            <p
+              style={{
+                fontFamily: "var(--font-serif)",
+                fontStyle: "italic",
+                fontSize: "clamp(1.55rem, 4.6vw, 2.6rem)",
+                fontWeight: 400,
+                letterSpacing: "0.01em",
+                color: "#FFF9F2",
+                textShadow: "0 2px 14px rgba(0, 0, 0, 0.95), 0 0 1px rgba(0, 0, 0, 0.8)",
+                lineHeight: 1.3,
+                margin: 0,
+              }}
+            >
+              <SelfWritingLine
                 text="And one last thing, Gheli..."
+                charStepMs={48}
                 reducedMotion={reducedMotionUI}
               />
             </p>
@@ -1514,17 +1783,18 @@ export function MemoryGalaxyScene() {
               <p
                 style={{
                   fontFamily: "var(--font-serif)",
-                  fontSize: "clamp(1.22rem, 3.6vw, 1.9rem)",
-                  fontWeight: 300,
-                  color: "#FFF4E6",
-                  textShadow:
-                    "0 0 18px rgba(255, 240, 215, 0.54), 0 0 36px rgba(217, 166, 183, 0.3), 0 3px 16px rgba(0, 0, 0, 0.95)",
-                  lineHeight: 1.4,
+                  fontSize: "clamp(1.22rem, 3.5vw, 1.85rem)",
+                  fontWeight: 400,
+                  letterSpacing: "0.015em",
+                  color: "#F6EFE6",
+                  textShadow: "0 2px 12px rgba(0, 0, 0, 0.95), 0 0 1px rgba(0, 0, 0, 0.8)",
+                  lineHeight: 1.45,
                   margin: 0,
                 }}
               >
-                <CosmicPhraseLine
+                <SelfWritingLine
                   text="You don't have to remember every little thing in here."
+                  charStepMs={42}
                   reducedMotion={reducedMotionUI}
                 />
               </p>
@@ -1535,17 +1805,18 @@ export function MemoryGalaxyScene() {
               <p
                 style={{
                   fontFamily: "var(--font-serif)",
-                  fontSize: "clamp(1.26rem, 3.8vw, 2.05rem)",
-                  fontWeight: 400,
-                  color: "#FFE3A3",
-                  textShadow:
-                    "0 0 22px rgba(255, 212, 125, 0.72), 0 0 48px rgba(233, 199, 125, 0.4), 0 4px 18px rgba(0, 0, 0, 0.95)",
-                  lineHeight: 1.42,
+                  fontSize: "clamp(1.25rem, 3.7vw, 1.95rem)",
+                  fontWeight: 500,
+                  letterSpacing: "0.012em",
+                  color: "#FCE7C8",
+                  textShadow: "0 2px 14px rgba(0, 0, 0, 0.95), 0 0 1px rgba(0, 0, 0, 0.8)",
+                  lineHeight: 1.45,
                   margin: 0,
                 }}
               >
-                <CosmicPhraseLine
+                <SelfWritingLine
                   text="Just remember that, somewhere, someone thought you were worth making an entire universe for."
+                  charStepMs={38}
                   reducedMotion={reducedMotionUI}
                 />
               </p>
@@ -1557,51 +1828,30 @@ export function MemoryGalaxyScene() {
                 style={{
                   fontFamily: "var(--font-serif)",
                   fontStyle: "italic",
-                  fontSize: "clamp(1.24rem, 3.7vw, 1.98rem)",
-                  fontWeight: 300,
-                  color: "#F8D4EA",
-                  textShadow:
-                    "0 0 20px rgba(235, 165, 210, 0.65), 0 0 42px rgba(185, 117, 245, 0.35), 0 3px 18px rgba(0, 0, 0, 0.95)",
-                  lineHeight: 1.4,
-                  marginTop: "0.2rem",
+                  fontSize: "clamp(1.22rem, 3.6vw, 1.9rem)",
+                  fontWeight: 400,
+                  letterSpacing: "0.015em",
+                  color: "#F3E3EE",
+                  textShadow: "0 2px 12px rgba(0, 0, 0, 0.95), 0 0 1px rgba(0, 0, 0, 0.8)",
+                  lineHeight: 1.45,
+                  marginTop: "0.15rem",
                   marginBottom: 0,
                 }}
               >
-                <CosmicPhraseLine
+                <SelfWritingLine
                   text="And I hope, whenever you look up at the stars, one of them makes you smile."
+                  charStepMs={38}
                   reducedMotion={reducedMotionUI}
                 />
               </p>
             )}
 
-            {/* Beat 5: Authentic Handwritten Continuous Ink Signature ("Umar") */}
+            {/* Beat 5: Classy handwritten signature that literally signs his name */}
             {finalePhase >= 6 && (
-              <div
-                style={{
-                  marginTop: "0.55rem",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "0.2rem",
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    fontSize: "1.02rem",
-                    color: "#FFE3A3",
-                    textShadow: "0 0 18px rgba(255, 215, 130, 0.85)",
-                    letterSpacing: "0.35em",
-                    opacity: reducedMotionUI ? 1 : 0,
-                    animation: reducedMotionUI
-                      ? undefined
-                      : "galaxyPhraseRise 0.8s ease forwards",
-                  }}
-                >
-                  ✦
-                </span>
-                <UmarSignatureSvg reducedMotion={reducedMotionUI} />
-              </div>
+              <LiterallySigningSignature
+                name="— Umar"
+                reducedMotion={reducedMotionUI}
+              />
             )}
           </div>
         )}
@@ -1698,7 +1948,22 @@ export function MemoryGalaxyScene() {
         </div>
       )}
 
-      <style jsx>{`
+      <style jsx global>{`
+        .galaxy-second-msg {
+          position: fixed;
+          top: max(4.4rem, calc(var(--safe-top) + 3.4rem));
+          left: 50%;
+          width: min(60vw, 30rem);
+          text-align: center;
+          pointer-events: none;
+          z-index: 25;
+        }
+        @media (max-width: 640px) {
+          .galaxy-second-msg {
+            top: max(11.8rem, calc(var(--safe-top) + 10.4rem));
+            width: min(88vw, 24rem);
+          }
+        }
         @keyframes galaxyCaptionIn {
           from {
             opacity: 0;
@@ -1709,25 +1974,67 @@ export function MemoryGalaxyScene() {
             transform: translateY(0);
           }
         }
-        @keyframes galaxyPhraseRise {
+        @keyframes galaxyCharWrite {
           0% {
             opacity: 0;
-            transform: translate3d(0, 12px, 0);
+            transform: translateY(4px) scale(0.96);
+          }
+          65% {
+            opacity: 1;
+            transform: translateY(-0.5px) scale(1.01);
           }
           100% {
             opacity: 1;
-            transform: translate3d(0, 0, 0);
+            transform: translateY(0) scale(1);
           }
         }
-        @keyframes umarSignatureDraw {
+        @keyframes signSparkleFade {
           0% {
-            stroke-dashoffset: 720;
+            opacity: 0;
+            transform: scale(0.65);
           }
           100% {
-            stroke-dashoffset: 0;
+            opacity: 1;
+            transform: scale(1);
           }
         }
-        @keyframes umarSweepDraw {
+        @keyframes literallySignInk {
+          0% {
+            clip-path: inset(0 100% 0 0);
+            -webkit-clip-path: inset(0 100% 0 0);
+            opacity: 0.3;
+          }
+          8% {
+            opacity: 1;
+          }
+          100% {
+            clip-path: inset(0 0% 0 0);
+            -webkit-clip-path: inset(0 0% 0 0);
+            opacity: 1;
+          }
+        }
+        @keyframes penNibGlide {
+          0% {
+            left: 0%;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.5);
+          }
+          6% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.15);
+          }
+          92% {
+            left: 100%;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+          }
+          100% {
+            left: 100%;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.2);
+          }
+        }
+        @keyframes flourishDraw {
           0% {
             stroke-dashoffset: 160;
           }
