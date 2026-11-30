@@ -73,15 +73,11 @@ export function HeartTreeScene() {
   const fieldSubRef = useRef<HTMLDivElement>(null);
   const bloomRef = useRef<HTMLDivElement>(null);
   const signatureRef = useRef<HTMLDivElement>(null);
-  const sigLeadRef = useRef<HTMLParagraphElement>(null);
-  const sigNamePathRef = useRef<SVGPathElement>(null);
-  const sigDotRef = useRef<SVGCircleElement>(null);
-  const sigUnderlinePathRef = useRef<SVGPathElement>(null);
+  const fallingHeartRef = useRef<HTMLDivElement>(null);
 
   const [treePhase, setTreePhase] = useState<"bow" | "blooming" | "ready">("bow");
   const [wishVisible, setWishVisible] = useState(false);
-  const [wishStep, setWishStep] = useState(0);
-  const [signatureDone, setSignatureDone] = useState(false);
+  const [treeStage, setTreeStage] = useState<"idle" | "shortMsg" | "heartFalling" | "birthdayOnly">("idle");
   const [resetKey, setResetKey] = useState(0);
   const [exiting, setExiting] = useState(false);
   const branchPulseAtRef = useRef<number>(-99);
@@ -785,97 +781,64 @@ export function HeartTreeScene() {
     };
   }, [resetKey, soundEnabled]);
 
-  // Paced message reveal (with branch light pulse per section) -> SVG handwritten signature
+  // Strict Chapter 8 Sequence:
+  // 1. Short Heart Tree message ("Shruti, stay just the way you are. I hope life keeps giving you little reasons to smile.")
+  // 2. Fade out short message -> Heart drops naturally from tree canopy and settles
+  // 3. Only after heart settles -> show ONLY "Happy Birthday, Shruti" (no subtitle, no signature, no extra text)
   useEffect(() => {
     if (!wishVisible) {
-      setWishStep(0);
-      return;
-    }
-
-    const sigBox = signatureRef.current;
-    const sigLead = sigLeadRef.current;
-    const namePath = sigNamePathRef.current;
-    const dotEl = sigDotRef.current;
-    const underPath = sigUnderlinePathRef.current;
-    if (!sigBox || !sigLead || !namePath || !underPath) {
-      setWishStep(3);
-      setSignatureDone(true);
+      setTreeStage("idle");
       return;
     }
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const nameLen = namePath.getTotalLength();
-    const underLen = underPath.getTotalLength();
+    const heartEl = fallingHeartRef.current;
 
     if (reduceMotion) {
-      setWishStep(3);
-      gsap.set(sigBox, { opacity: 1 });
-      gsap.set(sigLead, { clipPath: "inset(0 0% 0 0)" });
-      gsap.set(namePath, { strokeDasharray: nameLen, strokeDashoffset: 0 });
-      if (dotEl) gsap.set(dotEl, { opacity: 1, scale: 1 });
-      gsap.set(underPath, { strokeDasharray: underLen, strokeDashoffset: 0 });
-      setSignatureDone(true);
+      if (heartEl) gsap.set(heartEl, { opacity: 1, y: 0, scale: 1 });
+      setTreeStage("birthdayOnly");
       return;
     }
 
-    gsap.set(namePath, { strokeDasharray: nameLen, strokeDashoffset: nameLen });
-    gsap.set(underPath, { strokeDasharray: underLen, strokeDashoffset: underLen });
-    if (dotEl) gsap.set(dotEl, { opacity: 0, scale: 0.3, transformOrigin: "center" });
+    setTreeStage("shortMsg");
+    branchPulseAtRef.current = performance.now() / 1000;
 
-    const tl = gsap.timeline({
-      onComplete: () => setSignatureDone(true),
-    });
+    if (heartEl) {
+      gsap.set(heartEl, { opacity: 0, y: -190, x: -6, scale: 0.72, rotation: -10 });
+    }
 
-    tl.call(() => {
-      setWishStep(1);
-      branchPulseAtRef.current = performance.now() / 1000;
-    }, [], 0.25)
-      .call(() => {
-        setWishStep(2);
-        branchPulseAtRef.current = performance.now() / 1000;
-      }, [], 2.25)
-      .call(() => {
-        setWishStep(3);
-        branchPulseAtRef.current = performance.now() / 1000;
-      }, [], 4.35)
-      .to(sigBox, { opacity: 1, duration: 0.4, ease: "power1.out" }, 5.65)
-      .to(
-        sigLead,
-        {
-          clipPath: "inset(0 0% 0 0)",
-          duration: 1.0,
-          ease: "power2.inOut",
-        },
-        5.75
-      )
-      .to(
-        namePath,
-        {
-          strokeDashoffset: 0,
-          duration: 1.55,
-          ease: "power1.inOut",
-        },
-        6.65
-      )
-      .to(
-        dotEl,
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.22,
-          ease: "back.out(2)",
-        },
-        8.15
-      )
-      .to(
-        underPath,
-        {
-          strokeDashoffset: 0,
-          duration: 0.58,
-          ease: "power2.out",
-        },
-        8.0
-      );
+    const tl = gsap.timeline();
+    tl.call(() => setTreeStage("heartFalling"), [], 3.8);
+
+    if (heartEl) {
+      tl.to(heartEl, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" }, 4.25)
+        .to(
+          heartEl,
+          {
+            y: 0,
+            x: 0,
+            rotation: 0,
+            duration: 1.55,
+            ease: "power1.in",
+          },
+          4.45
+        )
+        .to(
+          heartEl,
+          {
+            scaleY: 0.86,
+            scaleX: 1.12,
+            duration: 0.14,
+            yoyo: true,
+            repeat: 1,
+            ease: "power2.out",
+          },
+          6.0
+        );
+    }
+
+    // Only AFTER the heart completes its fall and settles does "Happy Birthday, Shruti" appear alone
+    tl.call(() => setTreeStage("birthdayOnly"), [], 6.4);
 
     return () => {
       tl.kill();
@@ -883,7 +846,7 @@ export function HeartTreeScene() {
   }, [wishVisible]);
 
   const handleContinue = () => {
-    if (exiting || !signatureDone) return;
+    if (exiting || treeStage !== "birthdayOnly") return;
     setExiting(true);
     if (soundEnabled) audioSynth.playGentleChime(659.25);
     if (rootRef.current) {
@@ -900,7 +863,7 @@ export function HeartTreeScene() {
 
   const handleReplayBow = () => {
     setWishVisible(false);
-    setSignatureDone(false);
+    setTreeStage("idle");
     setTreePhase("bow");
     setResetKey((k) => k + 1);
   };
@@ -1007,7 +970,7 @@ export function HeartTreeScene() {
       <div ref={fieldRef} className="ht-field">
         <div className="ht-camera">
           <div ref={fieldTextRef} className="ht-headline-group" style={{ opacity: 0 }}>
-            <h2 className="ht-headline">JUST AS YOU ARE</h2>
+            <h2 className="ht-headline">FOR YOU</h2>
           </div>
           <div ref={fieldSubRef} className="ht-headline-sub-wrap" style={{ opacity: 0 }}>
             <span className="ht-headline-rule" aria-hidden="true" />
@@ -1018,51 +981,51 @@ export function HeartTreeScene() {
       </div>
       <div ref={bloomRef} className="ht-bloom" />
 
-      <div className={`ht-wish ${wishVisible ? "is-in" : ""}`}>
+      {/* Earlier Moment: Single short, warm Heart Tree message */}
+      <div className={`ht-wish ${treeStage === "shortMsg" ? "is-in" : ""}`}>
         <div className="ht-wish__badge ht-wish__badge--prose">
-          <p className={`ht-wish__line ${wishStep >= 1 ? "is-visible" : ""}`}>
-            You don&apos;t have to be perfect to be genuinely appreciated.
-          </p>
-          <p className={`ht-wish__line ${wishStep >= 2 ? "is-visible" : ""}`}>
-            Your opinions, your little arguments, your moods — they&apos;re just part of what makes you, you, and you never have to feel like you&apos;re too much.
-          </p>
-          <p className={`ht-wish__line ht-wish__line--warm ${wishStep >= 3 ? "is-visible" : ""}`}>
-            I hope you keep finding reasons to smile, grow, and enjoy the quiet little things.
+          <p className="ht-wish__line is-visible">
+            Shruti, stay just the way you are. I hope life keeps giving you little reasons to smile.
           </p>
         </div>
       </div>
 
-      {/* Progressive SVG stroke-reveal handwritten signature */}
-      <div ref={signatureRef} className="ht-signature" aria-label="Wishing you well, Umar.">
-        <p ref={sigLeadRef} className="ht-signature__lead">
-          Wishing you well,
-        </p>
-        <svg
-          className="ht-signature__svg"
-          viewBox="0 0 232 76"
-          fill="none"
-          aria-hidden="true"
-        >
+      {/* Falling Heart from Tree Canopy -> Settles at Base */}
+      <div
+        ref={fallingHeartRef}
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          left: "50%",
+          bottom: "25%",
+          transform: "translateX(-50%)",
+          zIndex: 13,
+          pointerEvents: "none",
+          opacity: 0,
+        }}
+      >
+        <svg width="34" height="32" viewBox="0 0 34 32" fill="none">
           <path
-            ref={sigNamePathRef}
-            d="M 18 16 C 15 44, 21 60, 38 60 C 52 60, 58 40, 62 14 C 58 34, 57 48, 63 54 C 68 42, 74 34, 80 34 C 85 34, 87 42, 86 54 C 90 40, 97 34, 103 34 C 108 34, 110 43, 109 54 C 113 40, 119 34, 125 34 C 130 34, 131 46, 132 54 C 135 55, 139 52, 143 44 C 147 36, 156 34, 159 39 C 155 34, 142 37, 140 48 C 139 55, 147 57, 155 49 C 159 44, 161 39, 161 37 C 160 46, 161 54, 166 54 C 170 52, 174 41, 177 35 C 179 39, 186 37, 189 36 C 186 43, 185 52, 191 54 C 197 55, 205 50, 211 45"
-            stroke="#5d1a31"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle ref={sigDotRef} cx="217.5" cy="52.5" r="2.2" fill="#5d1a31" />
-          <path
-            ref={sigUnderlinePathRef}
-            d="M 22 66 C 72 62, 144 59, 204 63"
-            stroke="#8a2c4a"
-            strokeWidth="1.65"
-            strokeLinecap="round"
+            d="M17 29.5 C17 29.5 3 20.4 3 10.5 C3 5.6 6.8 2 11.2 2 C14.1 2 16.1 3.7 17 5.6 C17.9 3.7 19.9 2 22.8 2 C27.2 2 31 5.6 31 10.5 C31 20.4 17 29.5 17 29.5 Z"
+            fill="#e23b67"
+            stroke="#ffd0e0"
+            strokeWidth="1.2"
           />
         </svg>
       </div>
 
-      {treePhase === "ready" && signatureDone && (
+      {/* Separate Final Moment: Appears ONLY after the heart settles — nothing else */}
+      <div
+        ref={signatureRef}
+        className={`ht-wish ${treeStage === "birthdayOnly" ? "is-in" : ""}`}
+        aria-live="polite"
+      >
+        <div className="ht-wish__badge">
+          <span className="ht-wish__name">Happy Birthday, Shruti</span>
+        </div>
+      </div>
+
+      {treePhase === "ready" && treeStage === "birthdayOnly" && (
         <div
           style={{
             position: "fixed",

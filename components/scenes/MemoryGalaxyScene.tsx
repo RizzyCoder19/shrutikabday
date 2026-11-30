@@ -295,7 +295,7 @@ export function MemoryGalaxyScene() {
         if (next >= 2) {
           setIsSecondAppearance(true);
         }
-      } catch {}
+      } catch { }
     }
 
     return () => {
