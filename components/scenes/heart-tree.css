@@ -243,6 +243,51 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 0.35rem;
+}
+
+.ht-bday-eyebrow {
+  font-family: var(--font-sans);
+  font-size: clamp(0.74rem, 1.6vw, 0.98rem);
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: #FFE5A3;
+  text-shadow: 0 0 16px rgba(255, 229, 163, 0.8), 0 2px 10px rgba(0, 0, 0, 0.8);
+  display: inline-block;
+  opacity: 0.95;
+}
+
+.ht-bday-headline {
+  font-family: 'Fraunces', var(--font-display), Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(2.3rem, 6.4vw, 4.8rem);
+  line-height: 1.1;
+  letter-spacing: 0.035em;
+  background: linear-gradient(165deg,
+      #FFFFFF 0%,
+      #FFF0CE 28%,
+      #FFD97D 58%,
+      #FFA3B8 88%,
+      #FFF5E6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 0 24px rgba(255, 230, 160, 0.75))
+    drop-shadow(0 0 48px rgba(233, 199, 125, 0.55))
+    drop-shadow(0 8px 32px rgba(60, 4, 24, 0.9));
+  margin: 0;
+}
+
+.ht-bday-tagline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.1rem, 2.4vw, 1.7rem);
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  color: #FDE8C0;
+  text-shadow: 0 4px 20px rgba(60, 4, 24, 0.6), 0 0 18px rgba(233, 199, 125, 0.35);
 }
 
 .ht-headline {
@@ -328,24 +373,72 @@
   border-radius: 28px;
 }
 
+.ht-bday-name-bold {
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  background: linear-gradient(160deg, #FFFFFF 0%, #FFE9B8 35%, #F7C873 70%, #FFA8BE 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 16px rgba(255, 230, 160, 0.75));
+  display: inline-block;
+}
+
+/* Tree-sky matched Happy Birthday typography (deep rose-burgundy matching heart & tree) */
+.ht-tree-bday-eyebrow {
+  font-family: var(--font-sans);
+  font-size: clamp(0.7rem, 1.4vw, 0.92rem);
+  letter-spacing: 0.36em;
+  color: #9d2952;
+  text-shadow: 0 1px 10px rgba(255, 243, 233, 0.9);
+}
+
+.ht-tree-bday-headline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.9rem, 4.8vw, 3.35rem);
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  color: #6b1d36;
+  text-shadow:
+    0 2px 16px rgba(255, 243, 233, 0.95),
+    0 0 24px rgba(255, 226, 200, 0.75);
+  margin: 0;
+}
+
+.ht-tree-bday-name {
+  font-weight: 900;
+  font-style: normal;
+  color: #a81042;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 2px 18px rgba(255, 243, 233, 0.95),
+    0 0 24px rgba(226, 59, 103, 0.25);
+}
+
 .ht-wish__badge--prose {
-  gap: 0.52rem;
-  max-width: min(92vw, 35rem);
-  padding: 0.95rem 1.85rem;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(255, 248, 241, 0.95) 0%,
-    rgba(255, 244, 235, 0.86) 66%,
-    transparent 96%
-  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(92vw, 42rem);
+  padding: 0.35rem 1rem;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .ht-wish__line {
   font-family: var(--font-serif);
-  font-size: clamp(0.98rem, 1.8vw, 1.24rem);
+  font-size: clamp(1.22rem, 2.75vw, 1.82rem);
+  font-weight: 500;
   line-height: 1.48;
   color: #5b182e;
-  text-shadow: 0 1px 10px rgba(255, 248, 240, 0.92);
+  text-shadow:
+    0 1px 14px rgba(255, 243, 233, 0.96),
+    0 0 26px rgba(255, 238, 224, 0.85);
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 0.95s ease, transform 0.95s ease;
@@ -354,6 +447,21 @@
 .ht-wish__line.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+@keyframes htCharWrite {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-0.5px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .ht-wish__line--warm {

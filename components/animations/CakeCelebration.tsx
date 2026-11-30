@@ -31,22 +31,46 @@ export function CakeCelebration() {
       audioSynth.playBalloonPop();
     }
 
-    // Trigger confetti from balloon coordinate
+    // Trigger heart confetti from balloon coordinate
     const target = e.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
     const x = (rect.left + rect.width / 2) / window.innerWidth;
     const y = (rect.top + rect.height / 2) / window.innerHeight;
 
-    confetti({
-      particleCount: 35,
-      spread: 60,
-      origin: { x, y },
-      colors: ["#E9C77D", "#D9A6B7", "#7770A8", "#FFF2E4", "#F3D9C9"],
-    });
+    try {
+      const heartShape = confetti.shapeFromPath({
+        path: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+      });
+
+      confetti({
+        particleCount: 45,
+        spread: 75,
+        startVelocity: 32,
+        scalar: 1.5,
+        shapes: [heartShape],
+        origin: { x, y },
+        colors: ["#FF4D6D", "#FF758F", "#FF8FA3", "#FFB3C1", "#E9C77D", "#FFF2E4"],
+      });
+    } catch {
+      confetti({
+        particleCount: 45,
+        spread: 75,
+        startVelocity: 32,
+        origin: { x, y },
+        colors: ["#FF4D6D", "#FF758F", "#FF8FA3", "#FFB3C1", "#E9C77D", "#FFF2E4"],
+      });
+    }
 
     setBalloons((prev) =>
       prev.map((b) => (b.id === id ? { ...b, popped: true } : b))
     );
+
+    // Respawn balloon after 8s so floating balloons remain delightful throughout
+    setTimeout(() => {
+      setBalloons((prev) =>
+        prev.map((b) => (b.id === id ? { ...b, popped: false } : b))
+      );
+    }, 8000);
   };
 
   return (

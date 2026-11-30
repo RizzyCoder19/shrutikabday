@@ -217,38 +217,63 @@
 .shruti-letter-body {
   position: relative;
   display: inline-block;
-  font-family: var(--font-serif);
-  font-weight: 500;
+  font-family: 'Fraunces', var(--font-display), 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
   text-transform: uppercase;
   font-feature-settings: "kern" 1, "liga" 0;
   line-height: 0.92;
-  letter-spacing: 0;
+  letter-spacing: 0.03em;
   vertical-align: baseline;
   transform-style: preserve-3d;
 }
 
 .gheli-letter-body {
-  font-size: clamp(3.3rem, 9.8vw, 6.8rem);
+  font-size: clamp(3.4rem, 10.2vw, 7.1rem);
 }
 
 .shruti-letter-body {
-  font-size: clamp(3.15rem, 9.2vw, 6.45rem);
+  font-size: clamp(3.3rem, 9.8vw, 6.85rem);
   opacity: 0;
 }
 
-/* Custom editorial warm ivory & subtle champagne surface lighting */
+/* Clean, classy editorial warm ivory & champagne gold surface — no blinding over-glow */
 .gheli-letter-face {
   position: relative;
   display: inline-block;
+  font-family: 'Fraunces', var(--font-display), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   background: linear-gradient(172deg,
-      #fbf5ec 0%,
-      #efe2ce 56%,
-      #dcc7a8 100%);
+      #FFF9F2 0%,
+      #EFE4D6 55%,
+      #DFCBB2 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   filter:
-    drop-shadow(0 1px 0 rgba(255, 250, 240, 0.16)) drop-shadow(0 12px 26px rgba(8, 4, 14, 0.72)) drop-shadow(0 0 18px rgba(233, 199, 125, 0.16));
+    drop-shadow(0 2px 14px rgba(8, 4, 14, 0.85))
+    drop-shadow(0 0 10px rgba(233, 199, 125, 0.18));
+  transition: filter 0.3s ease;
+}
+
+/* Clean, classy, refined face for SHRUTI — readable & beautiful without obscuring portrait behind it */
+.shruti-letter-face {
+  position: relative;
+  display: inline-block;
+  font-family: 'Fraunces', var(--font-display), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: linear-gradient(168deg,
+      #FFFFFF 0%,
+      #FFF5E6 35%,
+      #F7E0BF 70%,
+      #DEB0C0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 2px 16px rgba(8, 4, 14, 0.92))
+    drop-shadow(0 0 14px rgba(233, 199, 125, 0.22));
   transition: filter 0.35s ease;
 }
 

@@ -306,38 +306,40 @@ export function MemoryGalaxyScene() {
     };
   }, []);
 
-  // Second galaxy appearance: unblurred "Enjoy your personal galaxy, Shruti." + atmospheric corner portraits
+  // Post-finale: unblurred "Enjoy your personal galaxy, Shruti." + atmospheric corner portraits
+  // Triggered ONLY after the main text has faded in and completely faded out (finalePhase >= 8)
   useEffect(() => {
-    if (!isSecondAppearance) return;
+    if (finalePhase < 8) return;
+
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setCornersEmerged(true);
       setSecondMsgPhase("visible");
-      const tDone = window.setTimeout(() => setSecondMsgPhase("done"), 7200);
+      const tDone = window.setTimeout(() => setSecondMsgPhase("done"), 7500);
       return () => clearTimeout(tDone);
     }
 
-    const tCorners = window.setTimeout(() => setCornersEmerged(true), 850);
-    const tMsgIn = window.setTimeout(() => setSecondMsgPhase("visible"), 1500);
-    const tMsgOut = window.setTimeout(() => setSecondMsgPhase("done"), 8800);
+    const tCorners = window.setTimeout(() => setCornersEmerged(true), 650);
+    const tMsgIn = window.setTimeout(() => setSecondMsgPhase("visible"), 1200);
+    const tMsgOut = window.setTimeout(() => setSecondMsgPhase("done"), 9200);
     return () => {
       clearTimeout(tCorners);
       clearTimeout(tMsgIn);
       clearTimeout(tMsgOut);
     };
-  }, [isSecondAppearance]);
+  }, [finalePhase]);
 
   // Continuous optical blur + dim driver synced directly to the single monotonic clock
   const finaleVisualRef = useRef<{ blurMix: number }>({ blurMix: 0 });
 
   // Milky Way Cinema Finale:
-  // - 0s -> 25.0s: Pure unobstructed bright Milky Way starfield exploration
-  // - 25.0s: Backdrop dim & blur ramp in gently over 1.2s
-  // - 26.2s -> 42.6s: Beats 1..4 write themselves sequentially in clean, classy typography
-  // - 42.6s: Beat 5 signature literally signs "— Umar" with ink-flow & flourish
-  // - 45.4s -> 49.0s: Full message rests gracefully for reading (total text screen = exactly 24.0s)
-  // - 49.0s: Text screen smoothly fades out over 1.6s, sharp Milky Way restores
-  // - 50.8s+: Remains pure sharp interactive galaxy forever (appears once only, never loops)
+  // - 0s -> 24.1s: Pure unobstructed bright Milky Way starfield exploration (fades in 0.9s earlier)
+  // - 24.1s: Backdrop dim & blur ramp in gently over 1.2s
+  // - 25.3s -> 41.3s: Beats 1..4 write themselves sequentially in clean, classy typography
+  // - 41.3s: Beat 5 signature literally signs "— Umar" with ink-flow & flourish
+  // - 44.5s -> 47.1s: Full message rests gracefully for reading
+  // - 47.1s: Text screen smoothly fades out over 1.8s, sharp Milky Way restores
+  // - 48.9s+: Galaxy loads its second phase: sharp rotating galaxy with corner portraits & dedication
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotionUI(mq.matches);
@@ -364,41 +366,41 @@ export function MemoryGalaxyScene() {
       let nextPhase = 0;
       let blurMix = 0;
 
-      // The text screen appears at 25.0s and fades out 1 full second earlier (48.0s)
-      if (elapsedMs < 25000) {
+      // The text screen fades in 0.4s later (24.5s) and fades out 0.3s later (47.4s -> 49.2s)
+      // with controlled writing pace across Beats 1..5
+      if (elapsedMs < 24500) {
         nextPhase = 0;
         blurMix = 0;
-      } else if (elapsedMs < 26200) {
-        // 25.0s -> 26.2s: backdrop dim & blur ramp in (1.2s smooth cinematic breathing room)
+      } else if (elapsedMs < 25700) {
+        // 24.5s -> 25.7s: backdrop dim & blur ramp in (1.2s smooth cinematic breathing room)
         nextPhase = 1;
-        blurMix = smoothstep01((elapsedMs - 25000) / 1200);
-      } else if (elapsedMs < 29000) {
-        // 26.2s -> 29.0s: Beat 1 appears & writes itself
+        blurMix = smoothstep01((elapsedMs - 24500) / 1200);
+      } else if (elapsedMs < 28500) {
+        // 25.7s -> 28.5s: Beat 1 appears & writes itself
         nextPhase = 2;
         blurMix = 1;
-      } else if (elapsedMs < 33000) {
-        // 29.0s -> 33.0s: Beat 2 appears & writes itself
+      } else if (elapsedMs < 32400) {
+        // 28.5s -> 32.4s: Beat 2 appears & writes itself
         nextPhase = 3;
         blurMix = 1;
-      } else if (elapsedMs < 38000) {
-        // 33.0s -> 38.0s: Beat 3 appears & writes itself
+      } else if (elapsedMs < 37600) {
+        // 32.4s -> 37.6s: Beat 3 appears & writes itself
         nextPhase = 4;
         blurMix = 1;
-      } else if (elapsedMs < 42200) {
-        // 38.0s -> 42.2s: Beat 4 appears & writes itself
+      } else if (elapsedMs < 42000) {
+        // 37.6s -> 42.0s: Beat 4 appears & writes itself
         nextPhase = 5;
         blurMix = 1;
-      } else if (elapsedMs < 48000) {
-        // 42.2s -> 48.0s: Beat 5 (Connected SVG signature traces & rests peacefully)
+      } else if (elapsedMs < 47400) {
+        // 42.0s -> 47.4s: Beat 5 (Connected SVG signature traces & rests peacefully before fade-out)
         nextPhase = 6;
         blurMix = 1;
-      } else if (elapsedMs < 49800) {
-        // 48.0s (1 full second earlier fade-out endpoint!) -> 49.8s:
-        // Text screen fades out gently and sharp Milky Way restores
+      } else if (elapsedMs < 49200) {
+        // 47.4s -> 49.2s: Text screen fades out gently and sharp Milky Way restores
         nextPhase = 7;
-        blurMix = 1 - smoothstep01((elapsedMs - 48000) / 1800);
+        blurMix = 1 - smoothstep01((elapsedMs - 47400) / 1800);
       } else {
-        // 49.8s+: Completely finished! Stays hidden forever (appears once only).
+        // 49.2s+: Main text finished! Corner portraits & glowy self-writing dedication appear.
         nextPhase = 8;
         blurMix = 0;
       }
@@ -1598,10 +1600,10 @@ export function MemoryGalaxyScene() {
         </div>
       )}
 
-      {/* Second-Appearance Atmospheric Corner Portraits & Unblurred Personal Dedication */}
-      {isSecondAppearance && (
+      {/* Post-Finale Atmospheric Corner Portraits & Glowy Self-Writing Dedication (appears ONLY after main text fades out) */}
+      {finalePhase >= 8 && (
         <>
-          {/* Upper-Left Portrait (1000019963.jpg) emerging gracefully from cosmic light */}
+          {/* Upper-Left Portrait (1000019963.jpg) — softly dimmed and blended into the starry sky */}
           <div
             aria-hidden="true"
             style={{
@@ -1612,7 +1614,7 @@ export function MemoryGalaxyScene() {
               aspectRatio: "1 / 1.15",
               zIndex: 18,
               pointerEvents: "none",
-              opacity: cornersEmerged && finalePhase < 1 ? 0.76 : cornersEmerged ? 0.24 : 0,
+              opacity: cornersEmerged ? 0.44 : 0,
               transform: cornersEmerged ? "scale(1) translateY(0)" : "scale(0.92) translateY(8px)",
               transition: "opacity 2.8s cubic-bezier(0.22, 1, 0.36, 1), transform 3.2s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
@@ -1622,7 +1624,7 @@ export function MemoryGalaxyScene() {
                 position: "absolute",
                 inset: "-24%",
                 background:
-                  "radial-gradient(ellipse at 50% 48%, rgba(233, 199, 125, 0.22) 0%, rgba(185, 117, 245, 0.12) 42%, transparent 72%)",
+                  "radial-gradient(ellipse at 50% 48%, rgba(233, 199, 125, 0.14) 0%, rgba(185, 117, 245, 0.08) 42%, transparent 72%)",
                 filter: "blur(14px)",
               }}
             />
@@ -1636,16 +1638,16 @@ export function MemoryGalaxyScene() {
                 objectFit: "cover",
                 objectPosition: "50% 45%",
                 mixBlendMode: "screen",
-                filter: "brightness(1.04) contrast(1.1) saturate(0.88)",
+                filter: "brightness(0.88) contrast(1.06) saturate(0.82)",
                 maskImage:
-                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+                  "radial-gradient(ellipse 46% 48% at 50% 48%, rgba(0,0,0,1) 14%, rgba(0,0,0,0.55) 46%, rgba(0,0,0,0.12) 70%, transparent 90%)",
                 WebkitMaskImage:
-                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+                  "radial-gradient(ellipse 46% 48% at 50% 48%, rgba(0,0,0,1) 14%, rgba(0,0,0,0.55) 46%, rgba(0,0,0,0.12) 70%, transparent 90%)",
               }}
             />
           </div>
 
-          {/* Upper-Right Portrait (1000019969.jpg) emerging gracefully from cosmic light */}
+          {/* Upper-Right Portrait (1000019969.jpg) — softly dimmed and blended into the starry sky */}
           <div
             aria-hidden="true"
             style={{
@@ -1656,7 +1658,7 @@ export function MemoryGalaxyScene() {
               aspectRatio: "1 / 1.15",
               zIndex: 18,
               pointerEvents: "none",
-              opacity: cornersEmerged && finalePhase < 1 ? 0.76 : cornersEmerged ? 0.24 : 0,
+              opacity: cornersEmerged ? 0.44 : 0,
               transform: cornersEmerged ? "scale(1) translateY(0)" : "scale(0.92) translateY(8px)",
               transition: "opacity 3.1s cubic-bezier(0.22, 1, 0.36, 1), transform 3.4s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
@@ -1666,7 +1668,7 @@ export function MemoryGalaxyScene() {
                 position: "absolute",
                 inset: "-24%",
                 background:
-                  "radial-gradient(ellipse at 50% 48%, rgba(217, 166, 183, 0.22) 0%, rgba(126, 210, 255, 0.12) 42%, transparent 72%)",
+                  "radial-gradient(ellipse at 50% 48%, rgba(217, 166, 183, 0.14) 0%, rgba(126, 210, 255, 0.08) 42%, transparent 72%)",
                 filter: "blur(14px)",
               }}
             />
@@ -1680,16 +1682,16 @@ export function MemoryGalaxyScene() {
                 objectFit: "cover",
                 objectPosition: "50% 34%",
                 mixBlendMode: "screen",
-                filter: "brightness(1.04) contrast(1.1) saturate(0.88)",
+                filter: "brightness(0.88) contrast(1.06) saturate(0.82)",
                 maskImage:
-                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+                  "radial-gradient(ellipse 46% 48% at 50% 48%, rgba(0,0,0,1) 14%, rgba(0,0,0,0.55) 46%, rgba(0,0,0,0.12) 70%, transparent 90%)",
                 WebkitMaskImage:
-                  "radial-gradient(ellipse 48% 50% at 50% 48%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0.16) 72%, transparent 92%)",
+                  "radial-gradient(ellipse 46% 48% at 50% 48%, rgba(0,0,0,1) 14%, rgba(0,0,0,0.55) 46%, rgba(0,0,0,0.12) 70%, transparent 90%)",
               }}
             />
           </div>
 
-          {/* Unblurred Floating Dedication Over Sharp Rotating Galaxy */}
+          {/* Glowy Self-Writing Personal Dedication Over Sharp Rotating Galaxy (fades out after reading hold) */}
           <div
             aria-live="polite"
             className="galaxy-second-msg"
@@ -1699,24 +1701,30 @@ export function MemoryGalaxyScene() {
                   ? "translate(-50%, 0)"
                   : "translate(-50%, 8px)",
               opacity: secondMsgPhase === "visible" ? 1 : 0,
-              transition: "opacity 1.2s ease, transform 1.2s ease",
+              transition: "opacity 1.4s ease, transform 1.4s ease",
             }}
           >
-            <p
-              style={{
-                fontFamily: "var(--font-serif)",
-                fontStyle: "italic",
-                fontSize: "clamp(1.18rem, 3.2vw, 1.85rem)",
-                fontWeight: 400,
-                letterSpacing: "0.025em",
-                color: "#FFF7E8",
-                textShadow:
-                  "0 2px 14px rgba(0, 0, 0, 0.96), 0 0 18px rgba(233, 199, 125, 0.32)",
-                margin: 0,
-              }}
-            >
-              Enjoy your personal galaxy, Shruti.
-            </p>
+            {secondMsgPhase !== "hidden" && (
+              <p
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontStyle: "italic",
+                  fontSize: "clamp(1.22rem, 3.3vw, 1.92rem)",
+                  fontWeight: 500,
+                  letterSpacing: "0.025em",
+                  color: "#FFF9EC",
+                  textShadow:
+                    "0 0 22px rgba(255, 224, 150, 0.72), 0 0 42px rgba(233, 199, 125, 0.45), 0 2px 14px rgba(0, 0, 0, 0.96)",
+                  margin: 0,
+                }}
+              >
+                <SelfWritingLine
+                  text="Enjoy your personal galaxy, Shruti."
+                  charStepMs={46}
+                  reducedMotion={reducedMotionUI}
+                />
+              </p>
+            )}
           </div>
         </>
       )}
@@ -1773,7 +1781,7 @@ export function MemoryGalaxyScene() {
             >
               <SelfWritingLine
                 text="And one last thing, Gheli..."
-                charStepMs={48}
+                charStepMs={52}
                 reducedMotion={reducedMotionUI}
               />
             </p>
@@ -1794,7 +1802,7 @@ export function MemoryGalaxyScene() {
               >
                 <SelfWritingLine
                   text="You don't have to remember every little thing in here."
-                  charStepMs={42}
+                  charStepMs={46}
                   reducedMotion={reducedMotionUI}
                 />
               </p>
@@ -1816,7 +1824,7 @@ export function MemoryGalaxyScene() {
               >
                 <SelfWritingLine
                   text="Just remember that, somewhere, someone thought you were worth making an entire universe for."
-                  charStepMs={38}
+                  charStepMs={42}
                   reducedMotion={reducedMotionUI}
                 />
               </p>
@@ -1840,7 +1848,7 @@ export function MemoryGalaxyScene() {
               >
                 <SelfWritingLine
                   text="And I hope, whenever you look up at the stars, one of them makes you smile."
-                  charStepMs={38}
+                  charStepMs={42}
                   reducedMotion={reducedMotionUI}
                 />
               </p>

@@ -47,6 +47,65 @@ function drawHeartPath(c: CanvasRenderingContext2D, x: number, top: number, w: n
   c.closePath();
 }
 
+function SelfWritingGreeting({
+  text,
+  charStepMs = 42,
+  active = true,
+}: {
+  text: string;
+  charStepMs?: number;
+  active?: boolean;
+}) {
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  if (reducedMotion || !active) {
+    return <p className={`ht-wish__line ${active ? "is-visible" : ""}`}>{text}</p>;
+  }
+
+  const words = text.split(" ");
+  let runningIdx = 0;
+
+  return (
+    <p className="ht-wish__line is-visible" style={{ margin: 0 }}>
+      {words.map((word, wIdx) => {
+        const chars = word.split("");
+        const wordNode = (
+          <span key={`${word}-${wIdx}`} style={{ display: "inline-block", whiteSpace: "nowrap" }}>
+            {chars.map((ch, cIdx) => {
+              const delayMs = runningIdx * charStepMs;
+              runningIdx++;
+              return (
+                <span
+                  key={`${wIdx}-${cIdx}`}
+                  style={{
+                    display: "inline-block",
+                    opacity: 0,
+                    animation: "htCharWrite 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+                    animationDelay: `${delayMs}ms`,
+                  }}
+                >
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
+        );
+        runningIdx++;
+        return (
+          <React.Fragment key={`frag-${wIdx}`}>
+            {wordNode}
+            {wIdx < words.length - 1 ? " " : null}
+          </React.Fragment>
+        );
+      })}
+    </p>
+  );
+}
+
 export function HeartTreeScene() {
   const transitionTo = useExperienceStore((s) => s.transitionTo);
   const soundEnabled = useExperienceStore((s) => s.soundEnabled);
@@ -70,14 +129,14 @@ export function HeartTreeScene() {
   const floodRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const fieldTextRef = useRef<HTMLDivElement>(null);
-  const fieldSubRef = useRef<HTMLDivElement>(null);
+
   const bloomRef = useRef<HTMLDivElement>(null);
   const signatureRef = useRef<HTMLDivElement>(null);
   const fallingHeartRef = useRef<HTMLDivElement>(null);
 
   const [treePhase, setTreePhase] = useState<"bow" | "blooming" | "ready">("bow");
   const [wishVisible, setWishVisible] = useState(false);
-  const [treeStage, setTreeStage] = useState<"idle" | "shortMsg" | "heartFalling" | "birthdayOnly">("idle");
+  const [treeStage, setTreeStage] = useState<"idle" | "heartFalling" | "birthdayOnly" | "greeting">("idle");
   const [resetKey, setResetKey] = useState(0);
   const [exiting, setExiting] = useState(false);
   const branchPulseAtRef = useRef<number>(-99);
@@ -101,7 +160,6 @@ export function HeartTreeScene() {
     const flood = floodRef.current;
     const field = fieldRef.current;
     const fieldText = fieldTextRef.current;
-    const fieldSub = fieldSubRef.current;
     const bloom = bloomRef.current;
 
     if (
@@ -252,13 +310,13 @@ export function HeartTreeScene() {
     };
 
     const T = {
-      trunkStart: 0.15,
-      branchSpan: 2.3,
-      bloomT0: 1.5,
-      bloomSpan: 2.6,
-      petalT0: 2.7,
-      noteStart: 4.15,
-      done: 4.9,
+      trunkStart: 0.25,
+      branchSpan: 2.8,
+      bloomT0: 1.15,
+      bloomSpan: 3.15,
+      petalT0: 2.9,
+      noteStart: 4.5,
+      done: 5.2,
     };
 
     const buildScene = () => {
@@ -350,25 +408,28 @@ export function HeartTreeScene() {
         b.t0 = T.trunkStart + (b.t0 - T.trunkStart) * sc;
       });
 
-      const COUNT = Math.round(clamp((rx * ry) / 60, 220, 380));
-      const baseBox = clamp(Math.min(W, H) * 0.11, 28, 68);
+      const COUNT = Math.round(clamp((rx * ry) / 17, 640, 1080));
+      const baseBox = clamp(Math.min(W, H) * 0.125, 34, 78);
       let guard = 0;
       while (hearts.length < COUNT && guard < COUNT * 40) {
         guard++;
-        const u = rand(-1.05, 1.05);
-        const v = rand(-1.05, 1.05);
+        // First 28% fill the inner canopy densely so interior branches never peek through gaps
+        const isCoreFill = hearts.length < COUNT * 0.28;
+        const spreadScale = isCoreFill ? 0.78 : 1.04;
+        const u = rand(-spreadScale, spreadScale);
+        const v = rand(-spreadScale, spreadScale);
         if (!pointInPoly(u, v)) continue;
         const x = cx + u * rx;
         const y = cy - v * ry;
         const d = clamp01(Math.hypot(u, v + 1) / 2.4);
         const t0 = T.bloomT0 + d * (T.bloomSpan * 0.82) + rand(0, T.bloomSpan * 0.18);
-        const soft = Math.random() < 0.4;
+        const soft = !isCoreFill && Math.random() < 0.32;
         hearts.push({
           x,
           y,
           idx: (Math.random() * BLOSSOM_PALETTE.length) | 0,
           soft,
-          box: baseBox * (soft ? rand(0.6, 0.85) : rand(0.78, 1.12)),
+          box: baseBox * (soft ? rand(0.68, 0.92) : rand(0.84, 1.18)),
           rot: rand(-0.55, 0.55),
           sway: rand(0, 6.28),
           t0,
@@ -681,7 +742,7 @@ export function HeartTreeScene() {
         onComplete: () => {
           gsap.set(field, { autoAlpha: 0 });
           startTree();
-          gsap.to(bloom, { autoAlpha: 0, duration: 1.0, ease: "power2.out" });
+          gsap.to(bloom, { autoAlpha: 0, duration: 1.35, ease: "power2.out" });
         },
       });
 
@@ -689,25 +750,24 @@ export function HeartTreeScene() {
         .fromTo(
           nockProxy,
           { val: REST_NOCK + curDraw / svgScale },
-          { val: REST_NOCK, duration: 0.6, ease: "elastic.out(1, 0.34)", onUpdate: applyNock },
+          { val: REST_NOCK, duration: 0.65, ease: "elastic.out(1, 0.36)", onUpdate: applyNock },
           0
         )
-        .to(arrow, { y: arrowBaseY + curDraw - flightDist, duration: 0.42, ease: "power2.in" }, 0)
-        .to([aim, eyebrow, hint], { opacity: 0, duration: 0.25 }, 0)
-        .to(target, { scale: 1.18, duration: 0.1, ease: "power2.out" }, 0.42)
-        .to(target, { scale: 1.0, duration: 0.35 }, 0.52)
-        .to(arrow, { opacity: 0, duration: 0.2 }, 0.78)
-        .to(target, { y: fallPx, scaleX: 0.85, scaleY: 1.25, duration: 0.45, ease: "power1.in" }, 0.88)
-        .set(flood, { autoAlpha: 1, x: 0, y: tRect.top + tRect.height / 2 + fallPx - H / 2 }, 1.33)
-        .fromTo(flood, { scale: 0.02 }, { scale: (reach * 2.2) / 70, duration: 0.45, ease: "power2.in" }, 1.33)
-        .set(field, { autoAlpha: 1 }, 1.75)
-        .set(hero, { autoAlpha: 0 }, 1.76)
-        .set(flood, { autoAlpha: 0 }, 1.8)
-        .fromTo(fieldText, { opacity: 0, y: 18, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: "power3.out" }, 1.88)
-        .fromTo(fieldSub, { opacity: 0, y: 16, letterSpacing: "0.28em" }, { opacity: 1, y: 0, letterSpacing: "0.22em", duration: 0.9, ease: "power3.out" }, 2.18)
-        .to({}, { duration: 1.75 })
+        .to(arrow, { y: arrowBaseY + curDraw - flightDist, duration: 0.48, ease: "power2.in" }, 0)
+        .to([aim, eyebrow, hint], { opacity: 0, duration: 0.3 }, 0)
+        .to(target, { scale: 1.18, duration: 0.14, ease: "power2.out" }, 0.48)
+        .to(target, { scale: 1.0, duration: 0.42 }, 0.62)
+        .to(arrow, { opacity: 0, duration: 0.25 }, 0.85)
+        .to(target, { y: fallPx, scaleX: 0.88, scaleY: 1.2, duration: 0.72, ease: "power1.in" }, 1.05)
+        .set(flood, { autoAlpha: 1, x: 0, y: tRect.top + tRect.height / 2 + fallPx - H / 2 }, 1.77)
+        .fromTo(flood, { scale: 0.02 }, { scale: (reach * 2.2) / 70, duration: 0.68, ease: "power2.inOut" }, 1.77)
+        .set(field, { autoAlpha: 1 }, 2.42)
+        .set(hero, { autoAlpha: 0 }, 2.44)
+        .set(flood, { autoAlpha: 0 }, 2.48)
+        .fromTo(fieldText, { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 1.15, ease: "power3.out" }, 2.65)
+        .to({}, { duration: 2.35 })
         .set(bloom, { autoAlpha: 1 })
-        .fromTo(bloom, { scale: 0.02 }, { scale: (reach * 2.2) / 30, duration: 0.65, ease: "power2.in" });
+        .fromTo(bloom, { scale: 0.02 }, { scale: (reach * 2.2) / 30, duration: 0.9, ease: "power2.inOut" });
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -715,7 +775,7 @@ export function HeartTreeScene() {
       drawing = true;
       try {
         archery.setPointerCapture(e.pointerId);
-      } catch {}
+      } catch { }
       startPX = e.clientX;
       startPY = e.clientY;
       startDraw = curDraw;
@@ -781,10 +841,10 @@ export function HeartTreeScene() {
     };
   }, [resetKey, soundEnabled]);
 
-  // Strict Chapter 8 Sequence:
-  // 1. Short Heart Tree message ("Shruti, stay just the way you are. I hope life keeps giving you little reasons to smile.")
-  // 2. Fade out short message -> Heart drops naturally from tree canopy and settles
-  // 3. Only after heart settles -> show ONLY "Happy Birthday, Shruti" (no subtitle, no signature, no extra text)
+  // Chapter 8 Revised Sequence:
+  // 1. Heart drops naturally from tree canopy and settles
+  // 2. "Happy Birthday, Shruti" appears with unique, attractive styling
+  // 3. Then the short warm greeting writes itself in, stays visible (never fades), large & noticeable
   useEffect(() => {
     if (!wishVisible) {
       setTreeStage("idle");
@@ -796,11 +856,11 @@ export function HeartTreeScene() {
 
     if (reduceMotion) {
       if (heartEl) gsap.set(heartEl, { opacity: 1, y: 0, scale: 1 });
-      setTreeStage("birthdayOnly");
+      setTreeStage("greeting");
       return;
     }
 
-    setTreeStage("shortMsg");
+    setTreeStage("heartFalling");
     branchPulseAtRef.current = performance.now() / 1000;
 
     if (heartEl) {
@@ -808,10 +868,10 @@ export function HeartTreeScene() {
     }
 
     const tl = gsap.timeline();
-    tl.call(() => setTreeStage("heartFalling"), [], 3.8);
 
+    // Heart falls from tree
     if (heartEl) {
-      tl.to(heartEl, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" }, 4.25)
+      tl.to(heartEl, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" }, 0.8)
         .to(
           heartEl,
           {
@@ -821,7 +881,7 @@ export function HeartTreeScene() {
             duration: 1.55,
             ease: "power1.in",
           },
-          4.45
+          1.0
         )
         .to(
           heartEl,
@@ -833,12 +893,15 @@ export function HeartTreeScene() {
             repeat: 1,
             ease: "power2.out",
           },
-          6.0
+          2.55
         );
     }
 
-    // Only AFTER the heart completes its fall and settles does "Happy Birthday, Shruti" appear alone
-    tl.call(() => setTreeStage("birthdayOnly"), [], 6.4);
+    // After heart settles → "Happy Birthday, Shruti" appears
+    tl.call(() => setTreeStage("birthdayOnly"), [], 3.0);
+
+    // After birthday text has been visible for a beat → short greeting writes itself in and stays
+    tl.call(() => setTreeStage("greeting"), [], 5.8);
 
     return () => {
       tl.kill();
@@ -846,7 +909,7 @@ export function HeartTreeScene() {
   }, [wishVisible]);
 
   const handleContinue = () => {
-    if (exiting || treeStage !== "birthdayOnly") return;
+    if (exiting || (treeStage !== "birthdayOnly" && treeStage !== "greeting")) return;
     setExiting(true);
     if (soundEnabled) audioSynth.playGentleChime(659.25);
     if (rootRef.current) {
@@ -970,25 +1033,12 @@ export function HeartTreeScene() {
       <div ref={fieldRef} className="ht-field">
         <div className="ht-camera">
           <div ref={fieldTextRef} className="ht-headline-group" style={{ opacity: 0 }}>
-            <h2 className="ht-headline">FOR YOU</h2>
-          </div>
-          <div ref={fieldSubRef} className="ht-headline-sub-wrap" style={{ opacity: 0 }}>
-            <span className="ht-headline-rule" aria-hidden="true" />
-            <p className="ht-headline-name">SHRUTI</p>
-            <span className="ht-headline-rule" aria-hidden="true" />
+            <span className="ht-bday-eyebrow">✦ A WISH FROM THE HEART ✦</span>
+            <h2 className="ht-bday-headline">Happy Birthday</h2>
           </div>
         </div>
       </div>
       <div ref={bloomRef} className="ht-bloom" />
-
-      {/* Earlier Moment: Single short, warm Heart Tree message */}
-      <div className={`ht-wish ${treeStage === "shortMsg" ? "is-in" : ""}`}>
-        <div className="ht-wish__badge ht-wish__badge--prose">
-          <p className="ht-wish__line is-visible">
-            Shruti, stay just the way you are. I hope life keeps giving you little reasons to smile.
-          </p>
-        </div>
-      </div>
 
       {/* Falling Heart from Tree Canopy -> Settles at Base */}
       <div
@@ -1014,18 +1064,47 @@ export function HeartTreeScene() {
         </svg>
       </div>
 
-      {/* Separate Final Moment: Appears ONLY after the heart settles — nothing else */}
+      {/* Wishing Section Over Settled Tree — Happy Birthday matching heart/tree colors + blended self-writing greeting */}
       <div
         ref={signatureRef}
-        className={`ht-wish ${treeStage === "birthdayOnly" ? "is-in" : ""}`}
+        className={`ht-wish ${treeStage === "birthdayOnly" || treeStage === "greeting" ? "is-in" : ""}`}
         aria-live="polite"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "clamp(0.5rem, 1.5vh, 1rem)",
+          bottom: "max(12%, calc(var(--safe-bottom) + 3.4rem))",
+          zIndex: 14,
+        }}
       >
-        <div className="ht-wish__badge">
-          <span className="ht-wish__name">Happy Birthday, Shruti</span>
+        <div className="ht-headline-group" style={{ gap: "0.3rem" }}>
+          <span className="ht-tree-bday-eyebrow" aria-hidden="true">✦ ✦ ✦</span>
+          <h2 className="ht-tree-bday-headline">
+            Happy Birthday, <strong className="ht-tree-bday-name">Shruti</strong>
+          </h2>
+        </div>
+
+        {/* Self-Writing Short Warm Greeting — blended directly into the peach sky without any box, stays forever */}
+        <div
+          style={{
+            opacity: treeStage === "greeting" ? 1 : 0,
+            transform: treeStage === "greeting" ? "translateY(0)" : "translateY(12px)",
+            transition: "opacity 1.05s ease, transform 1.05s ease",
+            pointerEvents: "none",
+          }}
+        >
+          <div className="ht-wish__badge--prose">
+            <SelfWritingGreeting
+              text="Shruti, stay just the way you are. I hope life keeps giving you little reasons to smile."
+              charStepMs={42}
+              active={treeStage === "greeting"}
+            />
+          </div>
         </div>
       </div>
 
-      {treePhase === "ready" && treeStage === "birthdayOnly" && (
+      {treePhase === "ready" && (treeStage === "birthdayOnly" || treeStage === "greeting") && (
         <div
           style={{
             position: "fixed",

@@ -873,59 +873,73 @@ export function GirlBehindNameScene() {
       tl.to(hintRef.current, { opacity: 0, duration: 0.25, ease: "power2.out" }, "<");
     }
 
-    // Phase A -> B -> C driven deterministically across a slow, unhurried 6.1s mechanical cadence
+    // Phase A -> B -> C driven deterministically across a bold, impactful 5.8s mechanical cadence
     tl.addLabel("morphStart");
 
     tl.to(
       morphDriverRef.current,
       {
         progress: 1,
-        duration: 6.1,
+        duration: 5.8,
         ease: "power2.inOut",
       },
       "morphStart"
     );
 
-    // Phase A — Letters visibly fracture & peel away one by one left-to-right (G -> H -> E -> L -> I)
+    // Clean, classy Phase A — GHELI gently rises and dissolves without lag-inducing CSS filter chains
+    tl.to(
+      letterBtnRefs.current.filter(Boolean),
+      {
+        scale: 1.05,
+        duration: 0.26,
+        ease: "power2.out",
+      },
+      "morphStart"
+    );
+
     tl.to(
       letterBtnRefs.current.filter(Boolean),
       {
         opacity: 0,
-        y: -8,
-        scale: 0.94,
-        duration: 0.45,
-        stagger: 0.26,
+        y: -14,
+        scale: 0.92,
+        duration: 0.38,
+        stagger: 0.16,
         ease: "power2.in",
       },
-      "morphStart+=0.12"
+      "morphStart+=0.2"
     );
 
     if (gheliRowRef.current) {
       tl.set(
         gheliRowRef.current,
         { opacity: 0, visibility: "hidden" },
-        "morphStart+=1.7"
+        "morphStart+=1.4"
       );
     }
 
-    // Reveal SHRUTI container cleanly for slow letter-by-letter mechanical slot reconstruction
+    // Reveal SHRUTI container cleanly for smooth letter-by-letter arrival
     if (shrutiRowRef.current) {
-      tl.set(shrutiRowRef.current, { opacity: 1, visibility: "visible" }, "morphStart+=3.55");
+      tl.set(shrutiRowRef.current, { opacity: 1, visibility: "visible" }, "morphStart+=3.1");
     }
 
-    // Slow paced slot-by-slot reconstruction into final editorial baseline (zero leftover offset)
+    // Clean, classy Phase C — Silky smooth, lag-free arrival of SHRUTI letters with natural spring
     tl.fromTo(
       shrutiLetterRefs.current.filter(Boolean),
-      { opacity: 0, y: -14, scaleY: 1.06 },
+      {
+        opacity: 0,
+        y: -22,
+        scale: 1.18,
+      },
       {
         opacity: 1,
         y: 0,
-        scaleY: 1,
-        duration: 0.62,
-        stagger: 0.34,
-        ease: "power3.out",
+        scale: 1,
+        duration: 0.65,
+        stagger: 0.18,
+        ease: "back.out(1.5)",
       },
-      "morphStart+=3.6"
+      "morphStart+=3.15"
     );
 
     // Velvet spotlight release + deterministic wipe of all temporary canvas morph buffers
@@ -1370,7 +1384,7 @@ export function GirlBehindNameScene() {
                   }}
                   className="shruti-letter-body"
                 >
-                  <span className="gheli-letter-face">{ch}</span>
+                  <span className="shruti-letter-face">{ch}</span>
                   <span
                     className={`gheli-letter-sheen ${sweepActive ? "shruti-light-sweep" : ""}`}
                     style={{ animationDelay: `${i * 95}ms` }}
