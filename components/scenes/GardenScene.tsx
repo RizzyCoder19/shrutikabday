@@ -1566,17 +1566,6 @@ export function GardenScene() {
             reducedMotion={reducedMotionUI}
           />
 
-          <div className="fg-sky-narrative">
-            <p ref={line1Ref} className="fg-sky-line1">
-              A little universe of undying flowers.
-            </p>
-            <p ref={line2Ref} className="fg-sky-line2">
-              One that never has to fade.
-            </p>
-            <p ref={whisperRef} className="fg-sky-whisper">
-              Tap anywhere across the meadow to awaken light.
-            </p>
-          </div>
 
           <button
             ref={nextRef}

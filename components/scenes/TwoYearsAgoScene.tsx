@@ -136,7 +136,7 @@ export function TwoYearsAgoScene() {
             opacity: 0,
           }}
         >
-          Somewhere, two years ago.
+          Somewhere, two years ago...
         </h2>
 
         {/* Minimal Floating Timeline */}

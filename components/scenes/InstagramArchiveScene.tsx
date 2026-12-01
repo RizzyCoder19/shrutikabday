@@ -219,12 +219,12 @@ export function InstagramArchiveScene() {
     let subtitle = "";
 
     if (beat === "PART1_INTRO") {
-      lines = ["Where it all began."];
+      lines = ["Aur yahin se shuru hui thi hamari random si conversation..."];
     } else if (beat === "PART1_TITLE") {
       lines = PART_ONE_CONVERSATION.editorialLines;
       subtitle = PART_ONE_CONVERSATION.editorialSubtitle;
     } else if (beat === "PART2_INTRO") {
-      lines = ["And then, the little moments."];
+      lines = ["Kuch baatein chhoti hoti hain, par yaad reh jaati hain."];
     } else if (beat === "MOMENT_TITLE") {
       const conv = LITTLE_MOMENT_CONVERSATIONS[momentIdx];
       lines = conv.editorialLines;

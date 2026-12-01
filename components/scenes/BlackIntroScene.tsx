@@ -9,10 +9,11 @@ import { musicCueManager } from "@/lib/audio/music-cue-manager";
 const BEATS = [
   { text: "Hey, Gheli.", emphasis: false, teaser: "" },
   { text: "I made something for you.", emphasis: false, teaser: "" },
+  { text: "sirf ek story ke reply so shuru hui thi ye kahani...", emphasis: false, teaser: "" },
   {
     text: "It's a little different.",
     emphasis: true,
-    teaser: "Built for one person",
+    teaser: "Sirf tere liye",
   },
 ] as const;
 
@@ -304,7 +305,7 @@ export function BlackIntroScene() {
             opacity: 0,
           }}
         >
-          Built for one person
+          Sirf tere liye
         </span>
 
         <div

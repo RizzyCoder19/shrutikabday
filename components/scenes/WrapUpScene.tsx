@@ -18,6 +18,10 @@ export function WrapUpScene() {
   const [launching, setLaunching] = useState(false);
 
   useEffect(() => {
+    // Warm up the Galaxy chunk and ending audio track immediately on WrapUp mount
+    void import("@/components/scenes/MemoryGalaxyScene");
+    musicCueManager.preloadEndingTrack();
+
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       [line1Ref.current, line2Ref.current, btnRef.current].forEach(
@@ -116,7 +120,7 @@ export function WrapUpScene() {
           style={{
             fontFamily: "var(--font-serif)",
             fontStyle: "italic",
-            fontSize: "clamp(1.45rem, 4.6vw, 2.5rem)",
+            fontSize: "clamp(1.25rem, 3.6vw, 1.95rem)",
             lineHeight: 1.32,
             color: "#D9A6B7",
             textWrap: "balance",

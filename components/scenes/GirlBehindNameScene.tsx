@@ -20,18 +20,10 @@ const TARGET_LETTERS = ["S", "H", "R", "U", "T", "I"] as const;
 // Approved unobstructed full-face portrait from public/images/shruti/ (p-9 in content/gallery.ts)
 const SHRUTI_PORTRAIT_SRC = "/images/shruti/1000019981.jpg";
 
-// Exact source copy from content/appreciation.ts grouped into calm short-film phrases
-const LEAD_PHRASES = [
-  "You're ambitious, you have your own opinions,",
-  "you can argue over the smallest things,",
-  "and sometimes your nakhre are on an entirely different level.",
-] as const;
+// Source copy from content/appreciation.ts grouped into calm short-film phrases
+const LEAD_PHRASES = GIRL_BEHIND_NAME_CONTENT.leadPhrases;
 
-const TRAIT_BEATS = [
-  "A little unpredictable.",
-  "A little dramatic.",
-  "Never boring.",
-] as const;
+const TRAIT_BEATS = GIRL_BEHIND_NAME_CONTENT.traitBeats;
 
 interface MorphParticle {
   sx: number;

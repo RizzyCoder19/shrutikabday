@@ -234,6 +234,20 @@ class MusicCueManager {
   }
 
   /**
+   * Preload and buffer the ending track before the user clicks the Chapter 11 launch button
+   * so playback starts instantaneously on click with zero network/decoding lag.
+   */
+  public preloadEndingTrack(): void {
+    const el = this.ensureEndingAudio(ENDING_TRACK);
+    if (!el) return;
+    try {
+      if (el.readyState < 3) {
+        el.load();
+      }
+    } catch {}
+  }
+
+  /**
    * Called directly inside the click handler of the Chapter 11 "LET'S WRAP THIS UP" button.
    * Confirms primary track is stopped/silenced, resets second song to 0:00, and begins playing at full volume (1.0).
    */
@@ -254,7 +268,7 @@ class MusicCueManager {
     } catch {}
 
     el.muted = !soundEnabled;
-    el.volume = 0;
+    el.volume = soundEnabled ? 0.25 : 0;
 
     if (!soundEnabled) {
       return;
@@ -265,8 +279,8 @@ class MusicCueManager {
       playPromise
         .then(() => {
           if (!this.muted) {
-            // Quick 180ms technical ramp to avoid waveform pop, then full 1.0 volume
-            this.fadeEndingVolume(1.0, 180, false);
+            // Fast 120ms ramp to full 1.0 volume for immediate, pop-free audio onset
+            this.fadeEndingVolume(1.0, 120, false);
           }
         })
         .catch(() => {

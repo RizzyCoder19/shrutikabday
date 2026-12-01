@@ -649,7 +649,7 @@ export function MemoryConstellationScene() {
             textShadow: "0 2px 18px rgba(0, 0, 0, 0.65)",
           }}
         >
-          Tap any moment to bring it closer.
+          Alag alag moments the... par sabki apni ek chhoti si jagah ban gayi.
         </p>
       </div>
 

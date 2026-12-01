@@ -3,6 +3,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { EXPERIENCE_SCENES, type ExperienceScene } from "@/experience/scenes";
 import { useExperienceStore } from "@/state/experience-store";
+import { musicCueManager } from "@/lib/audio/music-cue-manager";
 import { ExperienceShell } from "./ExperienceShell";
 import { BlackIntroScene } from "@/components/scenes/BlackIntroScene";
 import { SpidermanScene } from "@/components/scenes/SpidermanScene";
@@ -64,6 +65,15 @@ export function ExperienceOrchestrator() {
       }
     } catch {}
   }, [developmentOverride]);
+
+  // Preload heavy MemoryGalaxyScene bundle + ending track during Chapters 10-11
+  // so clicking into Chapter 12 renders and plays instantaneously without loading/lag
+  useEffect(() => {
+    if (scene === "LETTER" || scene === "WRAP_UP") {
+      void import("@/components/scenes/MemoryGalaxyScene");
+      musicCueManager.preloadEndingTrack();
+    }
+  }, [scene]);
 
   const renderActiveScene = () => {
     switch (scene) {

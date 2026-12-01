@@ -283,12 +283,11 @@ export function BirthdayCakeScene() {
         }}
       >
         {guidancePhase === "wish" && (
-          <p className="cake-wish-line1">Close your eyes. Make a wish.</p>
+          <p className="cake-wish-line1">Ab, aankhein band kar... aur ek wish maang.</p>
         )}
         {guidancePhase === "touch" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", alignItems: "center" }}>
-            <p className="cake-wish-line2">Touch to blow out the candles</p>
-            <p className="cake-wish-balloon-hint">✦ Tap floating balloons to pop hearts ✦</p>
+            <p className="cake-wish-line2">Ho gaya? Ab candles ko tap kar, aur balloon ko tap karke phod de.</p>
           </div>
         )}
       </div>
@@ -553,7 +552,7 @@ export function BirthdayCakeScene() {
               marginBottom: "0.45rem",
             }}
           >
-            Gheli
+            Topper Sahiba...
           </p>
           <p
             style={{

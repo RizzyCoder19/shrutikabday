@@ -13,10 +13,10 @@ const PTS_PER_SECOND = 285;
 const TOTAL_POINTS = SPIDERMAN_CONTOURS.reduce((acc, c) => acc + c.length, 0);
 
 const TEXT_BEATS = [
-  { text: "Even Spider-Man has limits.", durationMs: 2500 },
-  { text: "Not every story goes as planned Shruti.", durationMs: 2600 },
-  { text: "But there's always another chapter.", durationMs: 2700 },
-  { text: "Maybe the best ones start with a conversation.", durationMs: 2300 },
+  { text: "Spider-Man ke bhi kuch limits hote hain.", durationMs: 2500 },
+  { text: "Har cheez plan ke hisaab se nahi hoti, Shruti.", durationMs: 2600 },
+  { text: "Par har kahani ka ek naya chapter zaroor hota hai.", durationMs: 2700 },
+  { text: "Aur kuch achhe chapters bas ek random baat se shuru ho jaate hain.", durationMs: 2400 },
 ] as const;
 
 export function SpidermanScene() {

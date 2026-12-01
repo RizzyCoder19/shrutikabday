@@ -56,7 +56,7 @@ export const SHRUTI_CHAT_PROFILE = {
 export const PART_ONE_CONVERSATION: ChatConversation = {
   id: "part1-first-reply",
   part: 1,
-  editorialLines: ["The first birthday reply."],
+  editorialLines: ["Pehle introduction, phir thodi masti..."],
   editorialSubtitle: "25 NOV 2024",
   statusBarTime: "3:52",
   batteryPct: 25,
@@ -152,8 +152,8 @@ export const LITTLE_MOMENT_CONVERSATIONS: ChatConversation[] = [
     id: "story-vrat-mystery-reveal",
     part: 2,
     editorialLines: [
-      "Remember how we used to talk before?",
-      "You don't? Never mind. I'll show you.",
+      "Yaad hai pehle kaise baatein hoti thi?",
+      "Nahi yaad? Koi baat nahi, dikhata hoon.",
     ],
     editorialSubtitle: "Moment 1 of 3 • The Vrat Question",
     statusBarTime: "4:19",
@@ -349,8 +349,8 @@ export const LITTLE_MOMENT_CONVERSATIONS: ChatConversation[] = [
   {
     id: "story-joyful-witty",
     part: 2,
-    editorialLines: ["Remember how effortlessly joyful and witty you used to be?"],
-    editorialSubtitle: "Moment 2 of 3 • Playful Wit",
+    editorialLines: ["Naam jaanne ke liye ₹100 ka offer bhi aaya tha."],
+    editorialSubtitle: "Moment 2 of 3 • ₹100 Deal",
     statusBarTime: "4:00",
     batteryPct: 23,
     showProfileIntro: false,
@@ -421,9 +421,7 @@ export const LITTLE_MOMENT_CONVERSATIONS: ChatConversation[] = [
   {
     id: "story-final-nakhre",
     part: 2,
-    editorialLines: [
-      "And then... ek nazar tumhare un nakhron par bhi, jin par main fida tha.",
-    ],
+    editorialLines: ["Aur haan, nakhre toh shuru se hi premium quality ke the tere."],
     editorialSubtitle: "Final Moment • The Nakhre",
     statusBarTime: "3:51",
     batteryPct: 25,

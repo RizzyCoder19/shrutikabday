@@ -1,8 +1,18 @@
 export const GIRL_BEHIND_NAME_CONTENT = {
   leadLine:
-    "You're ambitious, you have your own opinions, you can argue over the smallest things, and sometimes your nakhre are on an entirely different level.",
+  "Tu ambitious hai, apni baat pe tikti hai, chhoti si baat pe argue bhi kar leti hai... aur tere nakhre? Unka toh alag hi level hai.",
+  leadPhrases: [
+    "Tu ambitious hai, apni baat pe tikti hai,",
+    "chhoti si baat pe argue bhi kar leti hai...",
+    "aur tere nakhre? Unka toh alag hi level hai.",
+  ] as const,
   centerpiecePrefix: "But that's",
   interactiveWord: "GHELI",
-  traitsLine: "A little unpredictable. A little dramatic. Never boring.",
-  closingLine: "Don't lose that part of yourself.",
+  traitBeats: [
+    "Thodi unpredictable,",
+    "thodi dramatic...",
+    "but boring? Kabhi nahi.",
+  ] as const,
+  traitsLine: "Thodi unpredictable, thodi dramatic... but boring? Kabhi nahi.",
+  closingLine: "apni ye pehchaan.. kabhi mat khona meri jaan!",
 } as const;
