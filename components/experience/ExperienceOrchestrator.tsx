@@ -5,6 +5,7 @@ import { EXPERIENCE_SCENES, type ExperienceScene } from "@/experience/scenes";
 import { useExperienceStore } from "@/state/experience-store";
 import { musicCueManager } from "@/lib/audio/music-cue-manager";
 import { ExperienceShell } from "./ExperienceShell";
+import { ChapterNavigator } from "./ChapterNavigator";
 import { BlackIntroScene } from "@/components/scenes/BlackIntroScene";
 import { SpidermanScene } from "@/components/scenes/SpidermanScene";
 import { GirlBehindNameScene } from "@/components/scenes/GirlBehindNameScene";
@@ -53,6 +54,12 @@ function SceneLoader() {
 export function ExperienceOrchestrator() {
   const scene = useExperienceStore((s) => s.scene);
   const developmentOverride = useExperienceStore((s) => s.developmentOverride);
+  const hydrateCompletion = useExperienceStore((s) => s.hydrateCompletion);
+
+  // Hydrate persisted completion unlock safely after mount (SSR-safe)
+  useEffect(() => {
+    hydrateCompletion();
+  }, [hydrateCompletion]);
 
   // Allow direct ?scene= navigation across desktop & mobile LAN after initial hydration
   useEffect(() => {
@@ -114,5 +121,10 @@ export function ExperienceOrchestrator() {
     }
   };
 
-  return <ExperienceShell>{renderActiveScene()}</ExperienceShell>;
+  return (
+    <ExperienceShell>
+      {renderActiveScene()}
+      {scene !== "BLACK_INTRO" && scene !== "INSTAGRAM_ARCHIVE" && <ChapterNavigator />}
+    </ExperienceShell>
+  );
 }

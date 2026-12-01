@@ -8,10 +8,10 @@ import { musicCueManager } from "@/lib/audio/music-cue-manager";
 
 const BEATS = [
   { text: "Hey, Gheli.", emphasis: false, teaser: "" },
-  { text: "I made something for you.", emphasis: false, teaser: "" },
-  { text: "sirf ek story ke reply so shuru hui thi ye kahani...", emphasis: false, teaser: "" },
+  { text: "Kuchh banaya hoon khaas tere liye.", emphasis: false, teaser: "" },
+  { text: "Wo kahani jo sirf ek story ke reply se shuru hui thi.", emphasis: false, teaser: "" },
   {
-    text: "It's a little different.",
+    text: "It's a little different though.",
     emphasis: true,
     teaser: "Sirf tere liye",
   },

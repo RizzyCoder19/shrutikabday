@@ -8,6 +8,7 @@ import {
   type ChatConversation,
 } from "@/content/chats";
 import { useExperienceStore } from "@/state/experience-store";
+import { ChapterNavigator } from "@/components/experience/ChapterNavigator";
 import { SelfBuildingChatPhone } from "./SelfBuildingChatPhone";
 import "./instagram-archive.css";
 
@@ -282,6 +283,7 @@ export function InstagramArchiveScene() {
             </div>
           )}
         </div>
+        <ChapterNavigator showSkipArchive onSkipArchive={() => setBeat("DISSOLVE_EXIT")} />
       </section>
     );
   }
@@ -311,6 +313,7 @@ export function InstagramArchiveScene() {
             setBeat("PART2_INTRO");
           }}
         />
+        <ChapterNavigator showSkipArchive onSkipArchive={() => setBeat("DISSOLVE_EXIT")} />
       </section>
     );
   }
@@ -339,6 +342,7 @@ export function InstagramArchiveScene() {
           }
         }}
       />
+      <ChapterNavigator showSkipArchive onSkipArchive={() => setBeat("DISSOLVE_EXIT")} />
     </section>
   );
 }

@@ -1,38 +1,90 @@
 import type { ExperienceScene } from "@/experience/scenes";
-import { SCENE_AUDIO_CUES, ENDING_TRACK } from "@/content/audio-cues";
+import { SCENE_AUDIO_CUES, SECOND_TRACK, ENDING_TRACK } from "@/content/audio-cues";
 
 /**
  * Soundtrack Director / Music Cue Manager
- * Mirrors `bhadwikabday-main`'s SoundtrackDirector with dedicated two-track ending handoff:
+ * Mirrors `bhadwikabday-main`'s SoundtrackDirector with sequential two-song main flow + ending handoff:
  * - Primary track (`/audio/lut-gaye.mp3`) plays unbroken across Chapters 01–10.
- * - Chapter 11 (`WRAP_UP`): Immediately fades primary track to absolute 0 within ~1.5s,
+ * - When `Lut Gaye` finishes, it smoothly fades out and fades in `Zara Sa` (`/audio/zara sa.m4a`).
+ * - Chapter 11 (`WRAP_UP`): Immediately fades whichever main track is active to absolute 0 within ~1.5s,
  *   pauses it, and ensures complete silence during Chapter 11 reading.
  * - On "LET'S WRAP THIS UP" button click: Handoff to ending track (`/audio/ha tu hai.m4a`),
  *   starting from `currentTime = 0` at full volume (1.0), and carrying through Chapter 12.
- * - Explicit Replay: Fully resets both tracks, returning to fresh Chapter 01 state.
+ * - Explicit Replay: Fully resets all tracks, returning to fresh Chapter 01 state.
  */
 class MusicCueManager {
   private primaryAudio: HTMLAudioElement | null = null;
+  private secondaryAudio: HTMLAudioElement | null = null;
   private endingAudio: HTMLAudioElement | null = null;
   private unlocked = false;
   private muted = false;
   private currentScene: ExperienceScene = "BLACK_INTRO";
+  private primaryPhase: "lut_gaye" | "fading_to_zara" | "zara_sa" = "lut_gaye";
   private primaryVolumeFadeTimer: number | null = null;
+  private secondaryVolumeFadeTimer: number | null = null;
   private endingVolumeFadeTimer: number | null = null;
   private pendingStartTimer: number | null = null;
   private isEndingPhase = false; // Set true when WRAP_UP or MEMORY_GALAXY is active
+  private secondaryPreloaded = false;
+  private lutGayeEndedHandler: (() => void) | null = null;
+  private lutGayeTimeUpdateHandler: (() => void) | null = null;
 
   private ensurePrimaryAudio(src: string): HTMLAudioElement | null {
     if (typeof window === "undefined") return null;
 
     if (!this.primaryAudio) {
       this.primaryAudio = new Audio(src);
-      this.primaryAudio.loop = true;
+      this.primaryAudio.loop = false;
       this.primaryAudio.preload = "auto";
       this.primaryAudio.volume = 0;
+
+      const el = this.primaryAudio;
+      this.lutGayeTimeUpdateHandler = () => {
+        if (this.primaryAudio !== el || this.isEndingPhase) return;
+        // Quietly buffer Zara Sa once Lut Gaye is underway
+        if (!this.secondaryPreloaded && el.currentTime > 12) {
+          this.secondaryPreloaded = true;
+          const sec = this.ensureSecondaryAudio(SECOND_TRACK);
+          try {
+            if (sec && sec.readyState < 3) sec.load();
+          } catch {}
+        }
+        // Begin smooth fade-out ~1.15s before Lut Gaye ends
+        if (
+          this.primaryPhase === "lut_gaye" &&
+          Number.isFinite(el.duration) &&
+          el.duration > 5 &&
+          el.duration - el.currentTime <= 1.15
+        ) {
+          this.transitionLutGayeToZaraSa();
+        }
+      };
+
+      this.lutGayeEndedHandler = () => {
+        if (this.primaryAudio !== el || this.isEndingPhase) return;
+        if (this.primaryPhase === "lut_gaye") {
+          this.transitionLutGayeToZaraSa();
+        }
+      };
+
+      el.addEventListener("timeupdate", this.lutGayeTimeUpdateHandler);
+      el.addEventListener("ended", this.lutGayeEndedHandler);
     }
 
     return this.primaryAudio;
+  }
+
+  private ensureSecondaryAudio(src: string): HTMLAudioElement | null {
+    if (typeof window === "undefined") return null;
+
+    if (!this.secondaryAudio) {
+      this.secondaryAudio = new Audio(src);
+      this.secondaryAudio.loop = true;
+      this.secondaryAudio.preload = "auto";
+      this.secondaryAudio.volume = 0;
+    }
+
+    return this.secondaryAudio;
   }
 
   private ensureEndingAudio(src: string): HTMLAudioElement | null {
@@ -67,8 +119,58 @@ class MusicCueManager {
     }
 
     const cue = SCENE_AUDIO_CUES[this.currentScene];
+    if (this.primaryPhase === "zara_sa") {
+      if (cue?.trackSrc && this.secondaryAudio && !this.muted && this.secondaryAudio.paused) {
+        this.secondaryAudio.play().catch(() => {});
+      }
+      return;
+    }
     if (cue?.trackSrc && this.primaryAudio && !this.muted && this.primaryAudio.paused) {
       this.primaryAudio.play().catch(() => {});
+    }
+  }
+
+  private transitionLutGayeToZaraSa(): void {
+    if (this.primaryPhase !== "lut_gaye" || this.isEndingPhase) return;
+    this.primaryPhase = "fading_to_zara";
+
+    const startZaraSa = () => {
+      if (this.isEndingPhase || this.primaryPhase !== "fading_to_zara") return;
+      this.primaryPhase = "zara_sa";
+
+      const sec = this.ensureSecondaryAudio(SECOND_TRACK);
+      if (!sec) return;
+
+      this.clearSecondaryVolumeFade();
+      try {
+        sec.currentTime = 0;
+      } catch {}
+      sec.muted = this.muted;
+      sec.volume = 0;
+
+      if (this.muted) return;
+
+      const cueVol = SCENE_AUDIO_CUES[this.currentScene]?.volume;
+      const targetVol = cueVol !== undefined && cueVol > 0 ? cueVol : 0.74;
+
+      const p = sec.play();
+      if (p !== undefined) {
+        p.then(() => {
+          if (!this.muted && !this.isEndingPhase && this.primaryPhase === "zara_sa") {
+            this.fadeSecondaryVolume(targetVol, 1100, false);
+          }
+        }).catch(() => {});
+      }
+    };
+
+    if (this.primaryAudio && !this.primaryAudio.paused && this.primaryAudio.volume > 0.01) {
+      this.fadePrimaryVolume(0, 900, true, startZaraSa);
+    } else {
+      if (this.primaryAudio) {
+        this.primaryAudio.volume = 0;
+        this.primaryAudio.pause();
+      }
+      startZaraSa();
     }
   }
 
@@ -81,8 +183,10 @@ class MusicCueManager {
     this.unlocked = true;
     this.muted = !soundEnabled;
     this.isEndingPhase = false;
+    this.primaryPhase = "lut_gaye";
 
-    // Stop and reset any leftover ending audio
+    // Stop and reset any leftover secondary/ending audio
+    this.stopSecondaryTrack();
     this.stopEndingTrack();
 
     const src = SCENE_AUDIO_CUES.SPIDERMAN.trackSrc;
@@ -189,10 +293,26 @@ class MusicCueManager {
       return;
     }
 
-    // Chapters 1–10: normal primary track lifecycle
+    // Chapters 1–10: normal main soundtrack lifecycle (Lut Gaye -> Zara Sa)
     this.isEndingPhase = false;
     const cue = SCENE_AUDIO_CUES[scene];
     if (!cue?.trackSrc) return;
+
+    if (this.primaryPhase === "zara_sa") {
+      const sec = this.ensureSecondaryAudio(SECOND_TRACK);
+      if (!sec) return;
+      if (!soundEnabled) {
+        this.fadeSecondaryVolume(0, 420, false);
+        sec.muted = true;
+        return;
+      }
+      sec.muted = false;
+      if (this.unlocked && sec.paused) {
+        sec.play().catch(() => {});
+      }
+      this.fadeSecondaryVolume(cue.volume, cue.fadeMs, false);
+      return;
+    }
 
     const el = this.ensurePrimaryAudio(cue.trackSrc);
     if (!el) return;
@@ -208,28 +328,39 @@ class MusicCueManager {
       return;
     }
 
-    if (this.unlocked && el.paused) {
+    if (this.unlocked && el.paused && this.primaryPhase === "lut_gaye") {
       el.play().catch(() => {});
     }
 
-    this.fadePrimaryVolume(cue.volume, cue.fadeMs, false);
+    if (this.primaryPhase === "lut_gaye") {
+      this.fadePrimaryVolume(cue.volume, cue.fadeMs, false);
+    }
   }
 
   /**
-   * Immediately begins fading the primary track to zero (approx 1.5s) and pauses it.
+   * Immediately begins fading the active main track (Lut Gaye or Zara Sa) to zero (approx 1.5s) and pauses it.
    */
   public fadePrimaryToSilence(durationMs = 1500): void {
     this.clearPendingStart();
-    if (!this.primaryAudio) return;
-    this.fadePrimaryVolume(0, durationMs, true);
+    if (this.primaryAudio) {
+      this.fadePrimaryVolume(0, durationMs, true);
+    }
+    if (this.secondaryAudio) {
+      this.fadeSecondaryVolume(0, durationMs, true);
+    }
   }
 
   private silenceAndPausePrimaryImmediate(): void {
     this.clearPendingStart();
     this.clearPrimaryVolumeFade();
+    this.clearSecondaryVolumeFade();
     if (this.primaryAudio) {
       this.primaryAudio.volume = 0;
       this.primaryAudio.pause();
+    }
+    if (this.secondaryAudio) {
+      this.secondaryAudio.volume = 0;
+      this.secondaryAudio.pause();
     }
   }
 
@@ -289,6 +420,16 @@ class MusicCueManager {
     }
   }
 
+  public stopSecondaryTrack(): void {
+    this.clearSecondaryVolumeFade();
+    if (!this.secondaryAudio) return;
+    try {
+      this.secondaryAudio.pause();
+      this.secondaryAudio.currentTime = 0;
+      this.secondaryAudio.volume = 0;
+    } catch {}
+  }
+
   public stopEndingTrack(): void {
     this.clearEndingVolumeFade();
     if (!this.endingAudio) return;
@@ -311,7 +452,14 @@ class MusicCueManager {
       }
       return;
     }
-    if (!this.primaryAudio) return;
+    if (this.primaryPhase === "zara_sa" && this.secondaryAudio) {
+      if (this.secondaryAudio.paused && this.unlocked) {
+        this.secondaryAudio.play().catch(() => {});
+      }
+      this.fadeSecondaryVolume(targetVolume, fadeMs, false);
+      return;
+    }
+    if (!this.primaryAudio || this.primaryPhase !== "lut_gaye") return;
     if (this.primaryAudio.paused && this.unlocked) {
       this.primaryAudio.play().catch(() => {});
     }
@@ -321,6 +469,9 @@ class MusicCueManager {
   public getCurrentTime(): number {
     if (this.isEndingPhase && this.endingAudio) {
       return this.endingAudio.currentTime;
+    }
+    if (this.primaryPhase === "zara_sa" && this.secondaryAudio) {
+      return this.secondaryAudio.currentTime;
     }
     return this.primaryAudio ? this.primaryAudio.currentTime : 0;
   }
@@ -339,10 +490,13 @@ class MusicCueManager {
   public reset(): void {
     this.clearPendingStart();
     this.clearPrimaryVolumeFade();
+    this.clearSecondaryVolumeFade();
     this.clearEndingVolumeFade();
     this.isEndingPhase = false;
+    this.primaryPhase = "lut_gaye";
 
-    // Stop and reset ending audio
+    // Stop and reset secondary & ending audio
+    this.stopSecondaryTrack();
     this.stopEndingTrack();
 
     // Reset primary audio
@@ -359,6 +513,13 @@ class MusicCueManager {
     if (this.primaryVolumeFadeTimer !== null && typeof window !== "undefined") {
       window.clearInterval(this.primaryVolumeFadeTimer);
       this.primaryVolumeFadeTimer = null;
+    }
+  }
+
+  private clearSecondaryVolumeFade(): void {
+    if (this.secondaryVolumeFadeTimer !== null && typeof window !== "undefined") {
+      window.clearInterval(this.secondaryVolumeFadeTimer);
+      this.secondaryVolumeFadeTimer = null;
     }
   }
 
@@ -390,6 +551,35 @@ class MusicCueManager {
       el.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * t));
       if (t >= 1) {
         this.clearPrimaryVolumeFade();
+        if (pauseOnZero && clampedTarget === 0) {
+          el.pause();
+        }
+        onDone?.();
+      }
+    }, Math.max(25, Math.round(durationMs / steps)));
+  }
+
+  private fadeSecondaryVolume(
+    targetVol: number,
+    durationMs: number,
+    pauseOnZero: boolean,
+    onDone?: () => void
+  ): void {
+    if (typeof window === "undefined" || !this.secondaryAudio) return;
+    this.clearSecondaryVolumeFade();
+
+    const el = this.secondaryAudio;
+    const clampedTarget = Math.max(0, Math.min(1, targetVol));
+    const steps = Math.max(6, Math.round(durationMs / 40));
+    const startVol = el.volume;
+    let step = 0;
+
+    this.secondaryVolumeFadeTimer = window.setInterval(() => {
+      step++;
+      const t = Math.min(1, step / steps);
+      el.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * t));
+      if (t >= 1) {
+        this.clearSecondaryVolumeFade();
         if (pauseOnZero && clampedTarget === 0) {
           el.pause();
         }

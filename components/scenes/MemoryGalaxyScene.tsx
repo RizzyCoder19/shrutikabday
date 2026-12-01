@@ -265,6 +265,7 @@ function LiterallySigningSignature({
 export function MemoryGalaxyScene() {
   const reset = useExperienceStore((s) => s.reset);
   const soundEnabled = useExperienceStore((s) => s.soundEnabled);
+  const markExperienceCompleted = useExperienceStore((s) => s.markExperienceCompleted);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const resetCameraFnRef = useRef<(() => void) | null>(null);
@@ -311,6 +312,9 @@ export function MemoryGalaxyScene() {
   useEffect(() => {
     if (finalePhase < 8) return;
 
+    // Genuine completion of the full 12-chapter journey unlocks chapter freedom on return visits
+    markExperienceCompleted();
+
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setCornersEmerged(true);
@@ -327,7 +331,7 @@ export function MemoryGalaxyScene() {
       clearTimeout(tMsgIn);
       clearTimeout(tMsgOut);
     };
-  }, [finalePhase]);
+  }, [finalePhase, markExperienceCompleted]);
 
   // Continuous optical blur + dim driver synced directly to the single monotonic clock
   const finaleVisualRef = useRef<{ blurMix: number }>({ blurMix: 0 });

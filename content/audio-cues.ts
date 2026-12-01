@@ -14,6 +14,7 @@ export interface SceneAudioCue {
 }
 
 const MAIN_TRACK = "/audio/lut-gaye.mp3";
+export const SECOND_TRACK = "/audio/zara sa.m4a";
 export const ENDING_TRACK = "/audio/ha tu hai.m4a";
 
 /**

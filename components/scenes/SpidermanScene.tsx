@@ -13,10 +13,10 @@ const PTS_PER_SECOND = 285;
 const TOTAL_POINTS = SPIDERMAN_CONTOURS.reduce((acc, c) => acc + c.length, 0);
 
 const TEXT_BEATS = [
-  { text: "Spider-Man ke bhi kuch limits hote hain.", durationMs: 2500 },
-  { text: "Har cheez plan ke hisaab se nahi hoti, Shruti.", durationMs: 2600 },
-  { text: "Par har kahani ka ek naya chapter zaroor hota hai.", durationMs: 2700 },
-  { text: "Aur kuch achhe chapters bas ek random baat se shuru ho jaate hain.", durationMs: 2400 },
+  { text: "Kabhi kabhi, superheroes bhi kismat ko control nahi kar paate...", durationMs: 2800 },
+  { text: "Har cheez plan ke hisaab se nahi hoti, Shruti.", durationMs: 2700 },
+  { text: "Par har kahani ka ek naya chapter zaroor hota hai.", durationMs: 2800 },
+  { text: "Aur kuch achhe chapters bas ek random baat se shuru ho jaate hain.", durationMs: 2600 },
 ] as const;
 
 export function SpidermanScene() {
@@ -374,9 +374,11 @@ export function SpidermanScene() {
     if (reduced) {
       const lastBeat = beatRefs.current[TEXT_BEATS.length - 1];
       if (lastBeat) gsap.set(lastBeat, { opacity: 1, filter: "blur(0px)" });
-      setBeatsFinished(true);
-      if (continueRef.current) gsap.set(continueRef.current, { opacity: 1 });
-      return;
+      const tHold = window.setTimeout(() => {
+        setBeatsFinished(true);
+        if (continueRef.current) gsap.set(continueRef.current, { opacity: 1 });
+      }, 600);
+      return () => window.clearTimeout(tHold);
     }
 
     const tl = gsap.timeline();
@@ -397,9 +399,10 @@ export function SpidermanScene() {
       const isLast = idx === TEXT_BEATS.length - 1;
       const fadeInDur = 0.72;
       const fadeOutDur = 0.52;
+      // Enforce >= 500ms (use >= 1.1s) of full readability AFTER fadeInDur completes
       const holdSec = Math.max(
-        0.75,
-        beat.durationMs / 1000 - fadeInDur - (isLast ? 0.35 : fadeOutDur)
+        1.1,
+        beat.durationMs / 1000 - fadeInDur - (isLast ? 0.2 : fadeOutDur)
       );
 
       tl.fromTo(
@@ -407,6 +410,7 @@ export function SpidermanScene() {
         { opacity: 0, y: 12, filter: "blur(4px)" },
         { opacity: 1, y: 0, filter: "blur(0px)", duration: fadeInDur, ease: "power2.out" }
       );
+      // Minimum 500ms+ fully visible hold before fading or revealing Continue
       tl.to({}, { duration: holdSec });
 
       if (!isLast) {
