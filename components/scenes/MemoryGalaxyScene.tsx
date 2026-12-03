@@ -498,10 +498,10 @@ export function MemoryGalaxyScene() {
     controls.addEventListener("start", onControlStart);
     controls.addEventListener("end", onControlEnd);
 
-    // 1. Dense, richly multi-colored Milky Way barred-spiral starfield (72k desktop / 38k mobile)
+    // 1. Dense, expansive Milky Way barred-spiral starfield (108k desktop / 54k mobile)
     const params = {
-      count: isMobile ? 38000 : 72000,
-      radius: 2.98,
+      count: isMobile ? 54000 : 108000,
+      radius: 3.35,
       branches: 4,
       spin: 3.15,
       insideColor: "#FFFDF8",
@@ -712,7 +712,7 @@ export function MemoryGalaxyScene() {
     galaxyRoot.add(starPoints);
 
     // Rich multicolored glowing nebula dust band & H-II star-forming clouds
-    const nebulaCount = isMobile ? 680 : 1350;
+    const nebulaCount = isMobile ? 960 : 1950;
     const nebulaGeo = new THREE.BufferGeometry();
     const nebulaPos = new Float32Array(nebulaCount * 3);
     const nebulaCol = new Float32Array(nebulaCount * 3);
@@ -745,12 +745,12 @@ export function MemoryGalaxyScene() {
     nebulaGeo.setAttribute("position", new THREE.BufferAttribute(nebulaPos, 3));
     nebulaGeo.setAttribute("color", new THREE.BufferAttribute(nebulaCol, 3));
     const nebulaMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.30 : 0.28,
+      size: isMobile ? 0.32 : 0.3,
       map: nebulaGlowTex,
       sizeAttenuation: true,
       depthWrite: false,
       transparent: true,
-      opacity: 0.13,
+      opacity: 0.16,
       blending: THREE.AdditiveBlending,
       vertexColors: true,
     });
@@ -759,7 +759,7 @@ export function MemoryGalaxyScene() {
 
     // Dense, noticeably warmer & brighter central galactic bulge
     const coreGeo = new THREE.BufferGeometry();
-    const coreCount = isMobile ? 2000 : 3600;
+    const coreCount = isMobile ? 3200 : 5800;
     const corePos = new Float32Array(coreCount * 3);
     const coreCol = new Float32Array(coreCount * 3);
     const coreSizes = new Float32Array(coreCount);
@@ -811,11 +811,11 @@ export function MemoryGalaxyScene() {
       blending: THREE.AdditiveBlending,
     });
     const coreHaloSprite = new THREE.Sprite(coreHaloMat);
-    coreHaloSprite.scale.set(1.75, 1.12, 1);
+    coreHaloSprite.scale.set(2.15, 1.35, 1);
     galaxyRoot.add(coreHaloSprite);
 
-    // Distant deep-space background starfield
-    const bgCount = isMobile ? 650 : 1100;
+    // Distant deep-space background starfield for vast scale
+    const bgCount = isMobile ? 1200 : 2400;
     const bgGeo = new THREE.BufferGeometry();
     const bgPos = new Float32Array(bgCount * 3);
     for (let i = 0; i < bgCount; i++) {
@@ -835,7 +835,7 @@ export function MemoryGalaxyScene() {
       sizeAttenuation: true,
       depthWrite: false,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.62,
       blending: THREE.AdditiveBlending,
     });
     const bgStars = new THREE.Points(bgGeo, bgMat);
@@ -1910,7 +1910,7 @@ export function MemoryGalaxyScene() {
             inset: 0,
             zIndex: 90,
             background:
-              "radial-gradient(circle at center, rgba(16, 12, 28, 0.72) 0%, rgba(3, 3, 10, 0.94) 76%)",
+              "radial-gradient(circle at center, rgba(8, 6, 20, 0.24) 0%, rgba(3, 3, 10, 0.56) 78%)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -1928,35 +1928,54 @@ export function MemoryGalaxyScene() {
               minWidth: "42px",
               minHeight: "42px",
               justifyContent: "center",
+              zIndex: 95,
             }}
             aria-label="Return to galaxy"
           >
             <X size={16} />
           </button>
-          <img
-            ref={(el) => {
-              if (el && el.complete && el.naturalWidth > 0 && !modalImgReady) {
-                setModalImgReady(true);
-              }
-            }}
-            src={selectedSrc}
-            alt="Memory detail"
-            decoding="sync"
-            onLoad={() => setModalImgReady(true)}
+
+          <div
             onClick={(e) => e.stopPropagation()}
+            className="galaxy-memory-portal"
             style={{
-              maxWidth: "86vw",
-              maxHeight: "76dvh",
-              width: "auto",
-              height: "auto",
-              objectFit: "contain",
-              borderRadius: "8px",
-              opacity: modalImgReady ? 1 : 0,
-              transition: "opacity 0.28s ease",
+              position: "relative",
+              padding: "6px",
+              borderRadius: "16px",
+              border: "1px solid rgba(233, 199, 125, 0.42)",
+              background: "rgba(12, 10, 24, 0.48)",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
               boxShadow:
-                "0 28px 80px rgba(0,0,0,0.95), 0 0 38px rgba(233, 199, 125, 0.16)",
+                "0 28px 80px rgba(0,0,0,0.75), 0 0 46px rgba(233, 199, 125, 0.22), 0 0 90px rgba(185, 117, 245, 0.16)",
+              opacity: modalImgReady ? 1 : 0,
+              transform: modalImgReady ? "scale(1)" : "scale(0.66)",
+              filter: modalImgReady ? "blur(0px)" : "blur(8px)",
+              transition:
+                "opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), filter 0.52s ease",
             }}
-          />
+          >
+            <img
+              ref={(el) => {
+                if (el && el.complete && el.naturalWidth > 0 && !modalImgReady) {
+                  setModalImgReady(true);
+                }
+              }}
+              src={selectedSrc}
+              alt="Memory detail"
+              decoding="sync"
+              onLoad={() => setModalImgReady(true)}
+              style={{
+                display: "block",
+                maxWidth: "84vw",
+                maxHeight: "74dvh",
+                width: "auto",
+                height: "auto",
+                objectFit: "contain",
+                borderRadius: "11px",
+              }}
+            />
+          </div>
         </div>
       )}
 

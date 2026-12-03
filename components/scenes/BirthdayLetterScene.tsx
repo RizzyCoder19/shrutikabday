@@ -142,21 +142,21 @@ export function BirthdayLetterScene() {
 
     const tl = gsap.timeline();
 
-    // Comfortable, natural handwriting pace with gentle sentence & paragraph breathing pauses
-    let clock = 0.85;
+    // Deliberate, natural handwriting pace (~210 WPM) with organic sentence & paragraph pauses
+    let clock = 0.95;
     sectionTokens.forEach((tokens, secIdx) => {
       const basePerWord =
-        secIdx === 0 ? 0.14 : secIdx === sectionTokens.length - 1 ? 0.12 : 0.082;
+        secIdx === 0 ? 0.24 : secIdx === sectionTokens.length - 1 ? 0.22 : 0.175;
 
       tokens.forEach((tok, wIdx) => {
         tl.call(() => setWrittenWords(tok.globalIdx + 1), [], clock);
-        const lenFactor = Math.min(1.28, Math.max(0.76, tok.word.length / 5.6));
-        const punctPause = tok.endsSentence ? 0.28 : tok.isPausePunct ? 0.14 : 0;
-        const cadenceJitter = (wIdx % 3) * 0.01;
+        const lenFactor = Math.min(1.32, Math.max(0.78, tok.word.length / 5.4));
+        const punctPause = tok.endsSentence ? 0.42 : tok.isPausePunct ? 0.22 : 0;
+        const cadenceJitter = ((wIdx * 7 + secIdx * 11) % 4) * 0.015;
         clock += basePerWord * lenFactor + punctPause + cadenceJitter;
       });
 
-      clock += secIdx === 0 ? 0.35 : secIdx === sectionTokens.length - 1 ? 0.28 : 0.42;
+      clock += secIdx === 0 ? 0.52 : secIdx === sectionTokens.length - 1 ? 0.42 : 0.62;
     });
 
     tl.call(() => {

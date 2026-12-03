@@ -67,7 +67,7 @@ function SelfWritingGreeting({
   }
 
   const words = text.split(" ");
-  let runningIdx = 0;
+  let accMs = 0;
 
   return (
     <p className="ht-wish__line is-visible" style={{ margin: 0 }}>
@@ -76,8 +76,11 @@ function SelfWritingGreeting({
         const wordNode = (
           <span key={`${word}-${wIdx}`} style={{ display: "inline-block", whiteSpace: "nowrap" }}>
             {chars.map((ch, cIdx) => {
-              const delayMs = runningIdx * charStepMs;
-              runningIdx++;
+              const delayMs = Math.round(accMs);
+              // Natural human writing cadence: slight per-character variation + punctuation pauses
+              const jitter = ((wIdx * 13 + cIdx * 7) % 5 - 2) * 5;
+              const punctPause = ch === "," ? 160 : ch === "." ? 240 : 0;
+              accMs += Math.max(24, charStepMs + jitter) + punctPause;
               return (
                 <span
                   key={`${wIdx}-${cIdx}`}
@@ -94,7 +97,7 @@ function SelfWritingGreeting({
             })}
           </span>
         );
-        runningIdx++;
+        accMs += charStepMs * 1.1;
         return (
           <React.Fragment key={`frag-${wIdx}`}>
             {wordNode}
@@ -140,11 +143,16 @@ export function HeartTreeScene() {
 
   const bloomRef = useRef<HTMLDivElement>(null);
   const signatureRef = useRef<HTMLDivElement>(null);
+  const umarSigWrapRef = useRef<HTMLDivElement>(null);
+  const sigLeadRef = useRef<HTMLParagraphElement>(null);
+  const sigNamePathRef = useRef<SVGPathElement>(null);
+  const sigDotRef = useRef<SVGCircleElement>(null);
+  const sigUnderlinePathRef = useRef<SVGPathElement>(null);
   const fallingHeartRef = useRef<HTMLDivElement>(null);
 
   const [treePhase, setTreePhase] = useState<"bow" | "blooming" | "ready">("bow");
   const [wishVisible, setWishVisible] = useState(false);
-  const [treeStage, setTreeStage] = useState<"idle" | "greetingFirst" | "heartCue" | "heartFalling" | "birthdayOnly">("idle");
+  const [treeStage, setTreeStage] = useState<"idle" | "gheliFirst" | "gheliMoved" | "heartCue" | "heartFalling" | "birthdayOnly">("idle");
   const [resetKey, setResetKey] = useState(0);
   const [exiting, setExiting] = useState(false);
   const branchPulseAtRef = useRef<number>(-99);
@@ -1006,10 +1014,9 @@ export function HeartTreeScene() {
   }, [resetKey, soundEnabled]);
 
   // Chapter 8 Sequence:
-  // 1. Short warm Hinglish message before the heart-drop moment
-  // 2. Subtle luminous cue in the canopy prepares the viewer
-  // 3. Dimensional ruby heart detaches, falls with weight & momentum, and settles gracefully
-  // 4. Only "Happy Birthday, Shruti" appears after the heart settles (nothing else with it)
+  // 1. Huge sassy "Once again, Happy Birthday Shruti!" appears prominently
+  // 2. Gentle settle upward while "Bachha.. tu jaisi hai waisi hi rehna, aur kabhi apne ye nakhre kam mat karna!" self-writes below
+  // 3. Progressive stroke-reveal handwritten Umar signature draws in — and everything stays visible (never fades out)
   useEffect(() => {
     if (!wishVisible) {
       setTreeStage("idle");
@@ -1018,69 +1025,65 @@ export function HeartTreeScene() {
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const heartEl = fallingHeartRef.current;
+    const sigWrap = umarSigWrapRef.current;
+    const sigLead = sigLeadRef.current;
+    const sigName = sigNamePathRef.current;
+    const sigDot = sigDotRef.current;
+    const sigUnder = sigUnderlinePathRef.current;
+
+    const initSigPath = (el: SVGPathElement | null, instant: boolean) => {
+      if (!el) return;
+      const len = el.getTotalLength();
+      gsap.set(el, { strokeDasharray: len, strokeDashoffset: instant ? 0 : len });
+    };
 
     if (reduceMotion) {
       if (heartEl) gsap.set(heartEl, { opacity: 1, y: 0, x: 0, scale: 1, rotation: 0 });
-      setTreeStage("birthdayOnly");
+      if (sigWrap) gsap.set(sigWrap, { opacity: 1 });
+      if (sigLead) gsap.set(sigLead, { clipPath: "inset(0 0% 0 0)" });
+      if (sigDot) gsap.set(sigDot, { opacity: 1, scale: 1 });
+      initSigPath(sigName, true);
+      initSigPath(sigUnder, true);
+      setTreeStage("gheliMoved");
       return;
     }
 
-    setTreeStage("greetingFirst");
+    setTreeStage("gheliFirst");
     branchPulseAtRef.current = performance.now() / 1000;
 
     if (heartEl) {
       gsap.set(heartEl, { opacity: 0, y: -235, x: -16, scale: 0.52, rotation: -8 });
     }
+    if (sigWrap) gsap.set(sigWrap, { opacity: 0 });
+    if (sigLead) gsap.set(sigLead, { clipPath: "inset(0 100% 0 0)" });
+    if (sigDot) gsap.set(sigDot, { opacity: 0, scale: 0 });
+    initSigPath(sigName, false);
+    initSigPath(sigUnder, false);
 
     const tl = gsap.timeline();
 
-    // After the short message has been read (~5.0s), fade it out and cue the heart in the canopy
-    tl.call(() => setTreeStage("heartCue"), [], 5.0);
-
-    // Heart emerges smoothly inside the canopy, detaches, and falls with convincing weight
+    // Heart detaches and settles gracefully alongside the tree
     if (heartEl) {
-      tl.call(() => setTreeStage("heartFalling"), [], 5.55)
-        .to(
-          heartEl,
-          { opacity: 1, scale: 1, rotation: 3, duration: 0.42, ease: "power2.out" },
-          5.55
-        )
-        .to(
-          heartEl,
-          {
-            y: 0,
-            x: 0,
-            rotation: 0,
-            duration: 0.78,
-            ease: "power2.in",
-          },
-          5.92
-        )
-        // Dignified cushioned settle (no cheap bounce)
-        .to(
-          heartEl,
-          {
-            scaleY: 0.92,
-            scaleX: 1.07,
-            duration: 0.14,
-            ease: "power2.out",
-          },
-          6.7
-        )
-        .to(
-          heartEl,
-          {
-            scaleY: 1,
-            scaleX: 1,
-            duration: 0.28,
-            ease: "power2.inOut",
-          },
-          6.84
-        );
+      tl.to(heartEl, { opacity: 1, scale: 1, rotation: 3, duration: 0.42, ease: "power2.out" }, 0.9)
+        .to(heartEl, { y: 0, x: 0, rotation: 0, duration: 0.78, ease: "power2.in" }, 1.25)
+        .to(heartEl, { scaleY: 0.92, scaleX: 1.07, duration: 0.14, ease: "power2.out" }, 2.03)
+        .to(heartEl, { scaleY: 1, scaleX: 1, duration: 0.28, ease: "power2.inOut" }, 2.17);
     }
 
-    // After heart settles → display ONLY "Happy Birthday, Shruti"
-    tl.call(() => setTreeStage("birthdayOnly"), [], 7.15);
+    // Reveal the self-writing Hinglish note below the headline
+    tl.call(() => {
+      setTreeStage("gheliMoved");
+      branchPulseAtRef.current = performance.now() / 1000;
+    }, [], 2.0);
+
+    // Draw the handwritten Umar signature and keep everything visible permanently
+    if (sigWrap && sigName && sigUnder) {
+      tl.set(sigWrap, { opacity: 1 }, 5.1)
+        .to(sigLead, { clipPath: "inset(0 0% 0 0)", duration: 0.75, ease: "power2.out" }, 5.15)
+        .to(sigName, { strokeDashoffset: 0, duration: 1.45, ease: "power2.inOut" }, 5.6)
+        .to(sigDot, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }, 6.95)
+        .to(sigUnder, { strokeDashoffset: 0, duration: 0.65, ease: "power2.out" }, 7.05);
+    }
 
     return () => {
       tl.kill();
@@ -1088,7 +1091,7 @@ export function HeartTreeScene() {
   }, [wishVisible]);
 
   const handleContinue = () => {
-    if (exiting || treeStage !== "birthdayOnly") return;
+    if (exiting || treeStage !== "gheliMoved") return;
     setExiting(true);
     if (soundEnabled) audioSynth.playGentleChime(659.25);
     if (rootRef.current) {
@@ -1345,32 +1348,66 @@ export function HeartTreeScene() {
         </svg>
       </div>
 
-      {/* Wishing Section on Left Side — clear of the full tree & trunk */}
+      {/* Wishing Section on Left Side — huge sassy headline + subtle self-writing note, stays permanently */}
       <div
         ref={signatureRef}
-        className={`ht-wish ${treeStage === "greetingFirst" || treeStage === "birthdayOnly" ? "is-in" : ""}`}
+        className={`ht-wish ${treeStage === "gheliFirst" || treeStage === "gheliMoved" ? "is-in" : ""}`}
         aria-live="polite"
       >
-        {treeStage === "greetingFirst" && (
-          <div className="ht-wish__badge--prose">
-            <SelfWritingGreeting
-              text="Gheli, tu jaisi hai na, waise hi reh. Bas haste reh, aur apne nakhre kabhi kam mat karna."
-              charStepMs={38}
-              active={treeStage === "greetingFirst"}
-            />
-          </div>
-        )}
-
-        {treeStage === "birthdayOnly" && (
-          <div className="ht-wish__hero-wrap">
-            <h2 className="ht-tree-bday-headline ht-tree-bday-headline--reveal">
-              Happy Birthday, <strong className="ht-tree-bday-name">Shruti</strong>
+        {(treeStage === "gheliFirst" || treeStage === "gheliMoved") && (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "0.75rem" }}>
+            <h2
+              className={`ht-tree-bday-headline ht-tree-bday-headline--sassy ht-gheli-lead ${
+                treeStage === "gheliMoved" ? "is-elevated" : ""
+              }`}
+            >
+              Once again, Happy Birthday <strong className="ht-tree-bday-name">Shruti!</strong>
             </h2>
+
+            {treeStage === "gheliMoved" && (
+              <div className="ht-wish__badge--prose">
+                <SelfWritingGreeting
+                  text="Bachha.. tu jaisi hai waisi hi rehna, aur kabhi apne ye nakhre kam mat karna!"
+                  charStepMs={36}
+                  active={true}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
 
-        { treePhase === "ready" && treeStage === "birthdayOnly" && (
+      {/* Restored Progressive SVG Stroke-Reveal Handwritten Umar Signature */}
+      <div ref={umarSigWrapRef} className="ht-signature" aria-label="Wishing you well, Umar.">
+        <p ref={sigLeadRef} className="ht-signature__lead">
+          Wishing you well,
+        </p>
+        <svg
+          className="ht-signature__svg"
+          viewBox="0 0 232 76"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            ref={sigNamePathRef}
+            d="M 18 16 C 15 44, 21 60, 38 60 C 52 60, 58 40, 62 14 C 58 34, 57 48, 63 54 C 68 42, 74 34, 80 34 C 85 34, 87 42, 86 54 C 90 40, 97 34, 103 34 C 108 34, 110 43, 109 54 C 113 40, 119 34, 125 34 C 130 34, 131 46, 132 54 C 135 55, 139 52, 143 44 C 147 36, 156 34, 159 39 C 155 34, 142 37, 140 48 C 139 55, 147 57, 155 49 C 159 44, 161 39, 161 37 C 160 46, 161 54, 166 54 C 170 52, 174 41, 177 35 C 179 39, 186 37, 189 36 C 186 43, 185 52, 191 54 C 197 55, 205 50, 211 45"
+            stroke="#5d1a31"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle ref={sigDotRef} cx="217.5" cy="52.5" r="2.2" fill="#5d1a31" />
+          <path
+            ref={sigUnderlinePathRef}
+            d="M 22 66 C 72 62, 144 59, 204 63"
+            stroke="#8a2c4a"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+          />
+        </svg>
+      </div>
+
+        { treePhase === "ready" && treeStage === "gheliMoved" && (
           <div
             style={{
               position: "fixed",

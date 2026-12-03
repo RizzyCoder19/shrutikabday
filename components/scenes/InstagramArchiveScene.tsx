@@ -9,6 +9,7 @@ import {
 } from "@/content/chats";
 import { useExperienceStore } from "@/state/experience-store";
 import { ChapterNavigator } from "@/components/experience/ChapterNavigator";
+import { computeReadableHoldSec } from "@/lib/utils/reading-pacing";
 import { SelfBuildingChatPhone } from "./SelfBuildingChatPhone";
 import "./instagram-archive.css";
 
@@ -87,17 +88,27 @@ export function InstagramArchiveScene() {
       return () => clearTimeout(timer);
     }
 
-    // Hold each intro beat comfortably at full crisp readability; Final moment ("un nakhron...") extended by +0.9s
-    const holdSec =
+    // Content-aware hold based on actual line length (~200 WPM)
+    const activeIntroText =
       beat === "PART1_INTRO"
-        ? 3.3
-        : isFinalNakhreIntro
-          ? 3.7
-          : lines.length > 1
-            ? 2.7
-            : beat === "PART1_TITLE" || beat === "MOMENT_TITLE"
-              ? 2.5
-              : 2.3;
+        ? "Aur yahin se shuru hui thi hamari random si conversation..."
+        : beat === "PART1_TITLE"
+          ? PART_ONE_CONVERSATION.editorialLines.join(" ")
+          : beat === "PART2_INTRO"
+            ? "Kuch baatein chhoti hoti hain, par yaad reh jaati hain."
+            : beat === "MOMENT_TITLE"
+              ? LITTLE_MOMENT_CONVERSATIONS[momentIdx].editorialLines.join(" ")
+              : "";
+
+    const isWittyMoment =
+      beat === "MOMENT_TITLE" && momentIdx === 1;
+
+    const holdSec =
+      computeReadableHoldSec(activeIntroText, {
+        minSec: isFinalNakhreIntro ? 2.6 : 1.9,
+        maxSec: 3.6,
+        wpm: 190,
+      }) + (isWittyMoment || isFinalNakhreIntro ? 0.5 : 0);
 
     const tl = gsap.timeline({ onComplete: advanceBeat });
     tl.set(wrapEl, { opacity: 1, y: 0, clearProps: "filter,transform" });

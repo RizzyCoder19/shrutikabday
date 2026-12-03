@@ -1388,19 +1388,6 @@ export function GirlBehindNameScene() {
               ))}
             </div>
           </div>
-
-          <span
-            ref={hintRef}
-            style={{
-              fontSize: "0.66rem",
-              letterSpacing: "0.18em",
-              textTransform: "uppercase",
-              color: "rgba(233, 199, 125, 0.68)",
-              opacity: 0,
-            }}
-          >
-            Touch any letter
-          </span>
         </div>
 
         {/* ACT III — Calm Personality Beats */}

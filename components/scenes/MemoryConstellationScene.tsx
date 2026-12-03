@@ -16,35 +16,38 @@ interface ConstellationSlot {
   phase: number;
 }
 
+const HERO_PHOTO_IDX = 2; // Central Hero Portrait (p-3: 2832x2864)
+
 const DESKTOP_SLOTS: ConstellationSlot[] = [
-  { xPct: 14, yPct: 24, baseWidthPx: 148, floatSpeed: 0.45, floatAmp: 7, phase: 0.2 },
-  { xPct: 33, yPct: 20, baseWidthPx: 162, floatSpeed: 0.38, floatAmp: 9, phase: 1.4 },
-  { xPct: 55, yPct: 23, baseWidthPx: 140, floatSpeed: 0.42, floatAmp: 8, phase: 2.3 },
-  { xPct: 76, yPct: 21, baseWidthPx: 158, floatSpeed: 0.35, floatAmp: 7, phase: 3.1 },
-  { xPct: 88, yPct: 38, baseWidthPx: 136, floatSpeed: 0.48, floatAmp: 9, phase: 0.7 },
-  { xPct: 20, yPct: 49, baseWidthPx: 156, floatSpeed: 0.36, floatAmp: 8, phase: 1.9 },
-  { xPct: 43, yPct: 48, baseWidthPx: 166, floatSpeed: 0.34, floatAmp: 10, phase: 2.8 },
-  { xPct: 67, yPct: 49, baseWidthPx: 154, floatSpeed: 0.41, floatAmp: 8, phase: 4.1 },
-  { xPct: 83, yPct: 68, baseWidthPx: 146, floatSpeed: 0.39, floatAmp: 7, phase: 5.0 },
-  { xPct: 60, yPct: 74, baseWidthPx: 160, floatSpeed: 0.37, floatAmp: 9, phase: 0.9 },
-  { xPct: 37, yPct: 74, baseWidthPx: 156, floatSpeed: 0.44, floatAmp: 8, phase: 3.6 },
-  { xPct: 14, yPct: 75, baseWidthPx: 152, floatSpeed: 0.4, floatAmp: 9, phase: 4.8 },
+  // Outer & Inner Curated Orbit around the Central Hero Portrait (idx 2 at 50%, 50%)
+  { xPct: 14, yPct: 24, baseWidthPx: 122, floatSpeed: 0.45, floatAmp: 6, phase: 0.2 },
+  { xPct: 31, yPct: 22, baseWidthPx: 146, floatSpeed: 0.38, floatAmp: 7, phase: 1.4 },
+  { xPct: 50, yPct: 50, baseWidthPx: 256, floatSpeed: 0.32, floatAmp: 5, phase: 0.0 }, // Central Hero
+  { xPct: 69, yPct: 22, baseWidthPx: 148, floatSpeed: 0.35, floatAmp: 7, phase: 3.1 },
+  { xPct: 86, yPct: 34, baseWidthPx: 118, floatSpeed: 0.48, floatAmp: 6, phase: 0.7 },
+  { xPct: 19, yPct: 50, baseWidthPx: 148, floatSpeed: 0.36, floatAmp: 7, phase: 1.9 },
+  { xPct: 81, yPct: 56, baseWidthPx: 144, floatSpeed: 0.41, floatAmp: 7, phase: 4.1 },
+  { xPct: 30, yPct: 76, baseWidthPx: 142, floatSpeed: 0.44, floatAmp: 7, phase: 3.6 },
+  { xPct: 71, yPct: 76, baseWidthPx: 146, floatSpeed: 0.37, floatAmp: 7, phase: 0.9 },
+  { xPct: 50, yPct: 20, baseWidthPx: 114, floatSpeed: 0.42, floatAmp: 6, phase: 2.3 },
+  { xPct: 12, yPct: 74, baseWidthPx: 116, floatSpeed: 0.4, floatAmp: 6, phase: 4.8 },
+  { xPct: 88, yPct: 77, baseWidthPx: 116, floatSpeed: 0.39, floatAmp: 6, phase: 5.0 },
 ];
 
-// Balanced 3-column × 4-row celestial arc fitting cleanly inside 390×844 with zero clipping
+// Curated mobile composition: Central Hero Portrait with balanced supporting frames
 const MOBILE_SLOTS: ConstellationSlot[] = [
-  { xPct: 20, yPct: 23, baseWidthPx: 74, floatSpeed: 0.45, floatAmp: 4, phase: 0.2 },
-  { xPct: 51, yPct: 20, baseWidthPx: 92, floatSpeed: 0.38, floatAmp: 5, phase: 1.4 },
-  { xPct: 81, yPct: 24, baseWidthPx: 76, floatSpeed: 0.42, floatAmp: 4, phase: 2.3 },
-  { xPct: 21, yPct: 41, baseWidthPx: 90, floatSpeed: 0.35, floatAmp: 5, phase: 3.1 },
-  { xPct: 52, yPct: 39, baseWidthPx: 74, floatSpeed: 0.48, floatAmp: 4, phase: 0.7 },
-  { xPct: 80, yPct: 42, baseWidthPx: 90, floatSpeed: 0.36, floatAmp: 5, phase: 1.9 },
-  { xPct: 20, yPct: 58, baseWidthPx: 74, floatSpeed: 0.34, floatAmp: 5, phase: 2.8 },
-  { xPct: 50, yPct: 59, baseWidthPx: 76, floatSpeed: 0.41, floatAmp: 4, phase: 4.1 },
-  { xPct: 81, yPct: 58, baseWidthPx: 92, floatSpeed: 0.39, floatAmp: 5, phase: 5.0 },
-  { xPct: 22, yPct: 76, baseWidthPx: 90, floatSpeed: 0.37, floatAmp: 4, phase: 0.9 },
-  { xPct: 52, yPct: 77, baseWidthPx: 92, floatSpeed: 0.44, floatAmp: 5, phase: 3.6 },
-  { xPct: 80, yPct: 75, baseWidthPx: 74, floatSpeed: 0.4, floatAmp: 4, phase: 4.8 },
+  { xPct: 18, yPct: 21, baseWidthPx: 68, floatSpeed: 0.45, floatAmp: 4, phase: 0.2 },
+  { xPct: 49, yPct: 19, baseWidthPx: 76, floatSpeed: 0.38, floatAmp: 4, phase: 1.4 },
+  { xPct: 50, yPct: 49, baseWidthPx: 144, floatSpeed: 0.32, floatAmp: 4, phase: 0.0 }, // Central Hero
+  { xPct: 82, yPct: 22, baseWidthPx: 68, floatSpeed: 0.42, floatAmp: 4, phase: 2.3 },
+  { xPct: 17, yPct: 42, baseWidthPx: 74, floatSpeed: 0.35, floatAmp: 4, phase: 3.1 },
+  { xPct: 83, yPct: 42, baseWidthPx: 74, floatSpeed: 0.48, floatAmp: 4, phase: 0.7 },
+  { xPct: 17, yPct: 62, baseWidthPx: 74, floatSpeed: 0.36, floatAmp: 4, phase: 1.9 },
+  { xPct: 83, yPct: 62, baseWidthPx: 74, floatSpeed: 0.34, floatAmp: 4, phase: 2.8 },
+  { xPct: 22, yPct: 79, baseWidthPx: 70, floatSpeed: 0.41, floatAmp: 4, phase: 4.1 },
+  { xPct: 50, yPct: 78, baseWidthPx: 80, floatSpeed: 0.39, floatAmp: 4, phase: 5.0 },
+  { xPct: 79, yPct: 79, baseWidthPx: 70, floatSpeed: 0.37, floatAmp: 4, phase: 0.9 },
+  { xPct: 50, yPct: 31, baseWidthPx: 64, floatSpeed: 0.44, floatAmp: 4, phase: 3.6 },
 ];
 
 const CONSTELLATION_LINKS: [number, number][] = [
@@ -622,37 +625,6 @@ export function MemoryConstellationScene() {
         }}
       />
 
-      {/* Minimal Header Whisper (No Mode Switcher UI) */}
-      <div
-        style={{
-          position: "fixed",
-          top: "max(3.9rem, calc(var(--safe-top) + 3.1rem))",
-          left: 0,
-          right: 0,
-          zIndex: 30,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          paddingInline: "1rem",
-          opacity: isFocused ? 0.14 : 1,
-          transition: "opacity 0.4s ease",
-          pointerEvents: "none",
-        }}
-      >
-        <p
-          style={{
-            textAlign: "center",
-            fontFamily: "var(--font-serif)",
-            fontStyle: "italic",
-            fontSize: "clamp(1.15rem, 2.3vw, 1.55rem)",
-            color: "rgba(255, 242, 228, 0.86)",
-            textShadow: "0 2px 18px rgba(0, 0, 0, 0.65)",
-          }}
-        >
-          Alag alag moments the... par sabki apni ek chhoti si jagah ban gayi.
-        </p>
-      </div>
-
       {/* Unified Choreography Stage: Smoothly morphs continuously between Constellation & 3D Orbit */}
       {isMobile !== null && (
         <div
@@ -702,14 +674,15 @@ export function MemoryConstellationScene() {
         >
           {SHRUTI_PHOTOS.map((photo, idx) => {
             const slot = slots[idx % slots.length];
+            const isHero = idx === HERO_PHOTO_IDX;
             const isLandscape = photo.width > photo.height;
             const widthPx = isMobile
-              ? isLandscape
-                ? 172
-                : 138
-              : isLandscape
-                ? Math.round(slot.baseWidthPx * 1.15)
-                : Math.round(slot.baseWidthPx * 0.88);
+              ? slot.baseWidthPx
+              : isHero
+                ? slot.baseWidthPx
+                : isLandscape
+                  ? Math.round(slot.baseWidthPx * 1.12)
+                  : Math.round(slot.baseWidthPx * 0.9);
             const isLifted = selectedIdx === idx;
 
             return (
@@ -736,19 +709,23 @@ export function MemoryConstellationScene() {
                   top: 0,
                   width: isMobile
                     ? `${widthPx}px`
-                    : `clamp(104px, ${Math.round(widthPx / 12)}vw, ${widthPx}px)`,
-                  background: "rgba(15, 14, 28, 0.58)",
-                  border: "1px solid rgba(233, 199, 125, 0.28)",
-                  borderRadius: "10px",
+                    : `clamp(96px, ${Math.round(widthPx / 12)}vw, ${widthPx}px)`,
+                  background: isHero ? "rgba(20, 16, 36, 0.78)" : "rgba(15, 14, 28, 0.58)",
+                  border: isHero
+                    ? "1.5px solid rgba(233, 199, 125, 0.72)"
+                    : "1px solid rgba(233, 199, 125, 0.28)",
+                  borderRadius: isHero ? "14px" : "10px",
                   overflow: "hidden",
-                  padding: "3px",
+                  padding: isHero ? "4px" : "3px",
                   cursor: "pointer",
-                  boxShadow: "0 18px 40px rgba(0, 0, 0, 0.74)",
+                  boxShadow: isHero
+                    ? "0 24px 64px rgba(0, 0, 0, 0.85), 0 0 38px rgba(233, 199, 125, 0.22)"
+                    : "0 18px 40px rgba(0, 0, 0, 0.74)",
                   transformStyle: "preserve-3d",
                   opacity: 0,
                   visibility: isLifted ? "hidden" : "visible",
                 }}
-                aria-label={`Inspect photograph ${idx + 1}`}
+                aria-label={isHero ? "Inspect featured portrait" : `Inspect photograph ${idx + 1}`}
               >
                 <img
                   src={photo.src}
@@ -761,7 +738,7 @@ export function MemoryConstellationScene() {
                     height: "auto",
                     aspectRatio: `${photo.width} / ${photo.height}`,
                     objectFit: "contain",
-                    borderRadius: "7px",
+                    borderRadius: isHero ? "10px" : "7px",
                   }}
                 />
               </button>

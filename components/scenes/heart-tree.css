@@ -794,6 +794,25 @@
   }
 }
 
+.ht-gheli-lead {
+  transform-origin: left center;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+}
+
+.ht-gheli-lead.is-elevated {
+  transform: translateY(-4px) scale(0.92);
+  opacity: 0.92;
+}
+
+.ht-tree-bday-headline--sassy {
+  font-family: 'Fraunces', var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(2.15rem, 5.8vw, 4.1rem);
+  line-height: 1.08;
+  letter-spacing: 0.015em;
+}
+
 /* Post-Fall Greeting Atmospheric Veil & Sweeping Reveal (adapted from birthday-gift .wish__hero) */
 .ht-wish__hero-wrap {
   position: relative;

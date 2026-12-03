@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { SPIDERMAN_CONTOURS } from "@/content/spiderman-contours";
 import { useExperienceStore } from "@/state/experience-store";
 import { audioSynth } from "@/lib/audio/audio-synthesizer";
+import { computeReadableHoldSec } from "@/lib/utils/reading-pacing";
 import { ArrowRight } from "lucide-react";
 
 const ORIG_W = 393;
@@ -399,18 +400,18 @@ export function SpidermanScene() {
       const isLast = idx === TEXT_BEATS.length - 1;
       const fadeInDur = 0.72;
       const fadeOutDur = 0.52;
-      // Enforce >= 500ms (use >= 1.1s) of full readability AFTER fadeInDur completes
-      const holdSec = Math.max(
-        1.1,
-        beat.durationMs / 1000 - fadeInDur - (isLast ? 0.2 : fadeOutDur)
-      );
+      // Content-aware readable hold (~200 WPM) after reveal completes
+      const holdSec = computeReadableHoldSec(beat.text, {
+        minSec: 1.25,
+        maxSec: 3.4,
+        wpm: 200,
+      });
 
       tl.fromTo(
         el,
         { opacity: 0, y: 12, filter: "blur(4px)" },
         { opacity: 1, y: 0, filter: "blur(0px)", duration: fadeInDur, ease: "power2.out" }
       );
-      // Minimum 500ms+ fully visible hold before fading or revealing Continue
       tl.to({}, { duration: holdSec });
 
       if (!isLast) {

@@ -9,18 +9,23 @@ interface Balloon {
   id: number;
   color: string;
   left: string;
+  sizePx: number;
+  floatDur: string;
   delay: string;
   popped: boolean;
 }
 
-export function CakeCelebration() {
+export function CakeCelebration({ visible = true }: { visible?: boolean }) {
   const soundEnabled = useExperienceStore((s) => s.soundEnabled);
   const [balloons, setBalloons] = useState<Balloon[]>([
-    { id: 1, color: "#D9A6B7", left: "15%", delay: "0s", popped: false },
-    { id: 2, color: "#7770A8", left: "30%", delay: "1.2s", popped: false },
-    { id: 3, color: "#E9C77D", left: "50%", delay: "0.6s", popped: false },
-    { id: 4, color: "#F3D9C9", left: "70%", delay: "1.8s", popped: false },
-    { id: 5, color: "#D9A6B7", left: "85%", delay: "0.9s", popped: false },
+    { id: 1, color: "#D9A6B7", left: "9%", sizePx: 54, floatDur: "13s", delay: "-2.2s", popped: false },
+    { id: 2, color: "#7770A8", left: "19%", sizePx: 46, floatDur: "15s", delay: "-6.4s", popped: false },
+    { id: 3, color: "#E9C77D", left: "31%", sizePx: 50, floatDur: "14s", delay: "-9.8s", popped: false },
+    { id: 4, color: "#F3D9C9", left: "14%", sizePx: 44, floatDur: "16s", delay: "-12.1s", popped: false },
+    { id: 5, color: "#D9A6B7", left: "84%", sizePx: 56, floatDur: "13.5s", delay: "-3.8s", popped: false },
+    { id: 6, color: "#E9C77D", left: "73%", sizePx: 48, floatDur: "15.5s", delay: "-7.6s", popped: false },
+    { id: 7, color: "#7770A8", left: "89%", sizePx: 44, floatDur: "14.5s", delay: "-10.5s", popped: false },
+    { id: 8, color: "#F3D9C9", left: "68%", sizePx: 52, floatDur: "14s", delay: "-1.1s", popped: false },
   ]);
 
   const handlePop = (id: number, e: React.MouseEvent | React.TouchEvent) => {
@@ -80,11 +85,14 @@ export function CakeCelebration() {
         inset: 0,
         pointerEvents: "none",
         zIndex: 25,
+        opacity: visible ? 1 : 0,
+        transition: "opacity 1.1s ease",
       }}
       aria-label="Floating party balloons"
     >
       {balloons.map((b) => {
         if (b.popped) return null;
+        const hPx = Math.round(b.sizePx * 1.28);
         return (
           <div
             key={b.id}
@@ -94,16 +102,16 @@ export function CakeCelebration() {
               position: "absolute",
               bottom: "-120px",
               left: b.left,
-              width: "56px",
-              height: "72px",
+              width: `${b.sizePx}px`,
+              height: `${hPx}px`,
               borderRadius: "50% 50% 50% 50% / 40% 40% 60% 60%",
               backgroundColor: b.color,
-              boxShadow: `inset -6px -6px 12px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 16px ${b.color}55`,
-              animation: `floatUpward 14s linear infinite`,
+              boxShadow: `inset -6px -6px 12px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 18px ${b.color}66`,
+              animation: `floatUpward ${b.floatDur} linear infinite`,
               animationDelay: b.delay,
-              pointerEvents: "auto",
+              pointerEvents: visible ? "auto" : "none",
               cursor: "pointer",
-              transition: "transform 0.15s ease",
+              transition: "transform 0.2s ease",
             }}
             title="Tap to pop balloon!"
           >
@@ -137,15 +145,16 @@ export function CakeCelebration() {
       <style jsx>{`
         @keyframes floatUpward {
           0% {
-            transform: translateY(0) rotate(0deg);
-            opacity: 0.85;
+            transform: translateY(0) rotate(-3deg);
+            opacity: 0.9;
           }
           50% {
-            transform: translateY(-50vh) rotate(6deg);
+            transform: translateY(-55vh) rotate(5deg);
+            opacity: 0.95;
           }
           100% {
-            transform: translateY(-120vh) rotate(-6deg);
-            opacity: 0.9;
+            transform: translateY(-120vh) rotate(-4deg);
+            opacity: 0.85;
           }
         }
       `}</style>

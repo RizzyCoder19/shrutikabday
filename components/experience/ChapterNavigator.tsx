@@ -84,19 +84,23 @@ export function ChapterNavigator({
           onClick={() => setOpen((v) => !v)}
           className="hud-btn"
           style={{
-            background: "rgba(18, 12, 28, 0.68)",
+            minHeight: "40px",
+            padding: "0.52rem 0.95rem",
+            background: "rgba(22, 16, 36, 0.82)",
             backdropFilter: "blur(14px)",
             WebkitBackdropFilter: "blur(14px)",
             borderColor: open
-              ? "rgba(233, 199, 125, 0.62)"
-              : "rgba(233, 199, 125, 0.28)",
-            color: "#E9C77D",
+              ? "rgba(233, 199, 125, 0.78)"
+              : "rgba(233, 199, 125, 0.45)",
+            boxShadow: "0 6px 22px rgba(0, 0, 0, 0.45)",
+            color: "#FFE9B8",
+            fontSize: "0.82rem",
           }}
           aria-expanded={open}
           aria-label="Open chapter navigator"
         >
-          <Compass size={13} />
-          <span>Chapters</span>
+          <Compass size={14} />
+          <span>Chapters ({SCENE_METADATA[scene].number}/12)</span>
         </button>
       </div>
 
@@ -185,8 +189,8 @@ export function ChapterNavigator({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))",
-                gap: "0.55rem",
+                gridTemplateColumns: "repeat(auto-fill, minmax(158px, 1fr))",
+                gap: "0.6rem",
               }}
             >
               {EXPERIENCE_SCENES.map((ch) => {
@@ -199,38 +203,42 @@ export function ChapterNavigator({
                     onClick={() => handleSelectChapter(ch)}
                     style={{
                       textAlign: "left",
-                      padding: "0.7rem 0.8rem",
+                      minHeight: "56px",
+                      padding: "0.75rem 0.85rem",
                       borderRadius: "12px",
                       border: isActive
-                        ? "1px solid rgba(233, 199, 125, 0.72)"
-                        : "1px solid rgba(255, 242, 228, 0.1)",
+                        ? "1px solid rgba(233, 199, 125, 0.78)"
+                        : "1px solid rgba(255, 242, 228, 0.14)",
                       background: isActive
-                        ? "rgba(233, 199, 125, 0.13)"
-                        : "rgba(255, 255, 255, 0.03)",
-                      color: isActive ? "#FFF4D9" : "rgba(255, 242, 228, 0.82)",
+                        ? "rgba(233, 199, 125, 0.16)"
+                        : "rgba(255, 255, 255, 0.04)",
+                      color: isActive ? "#FFF4D9" : "rgba(255, 242, 228, 0.88)",
                       cursor: "pointer",
                       transition: "border-color 0.2s ease, background 0.2s ease",
                     }}
                   >
                     <span
                       style={{
-                        display: "block",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
                         fontFamily: "var(--font-mono)",
-                        fontSize: "0.64rem",
+                        fontSize: "0.66rem",
                         letterSpacing: "0.16em",
                         color: isActive
                           ? "#E9C77D"
-                          : "rgba(217, 166, 183, 0.72)",
-                        marginBottom: "0.2rem",
+                          : "rgba(217, 166, 183, 0.78)",
+                        marginBottom: "0.24rem",
                       }}
                     >
-                      {meta.number}
+                      <span>{meta.number}</span>
+                      {isActive && <span>NOW</span>}
                     </span>
                     <span
                       style={{
                         display: "block",
                         fontFamily: "var(--font-serif)",
-                        fontSize: "0.95rem",
+                        fontSize: "0.96rem",
                         lineHeight: 1.25,
                       }}
                     >

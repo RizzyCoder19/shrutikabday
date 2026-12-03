@@ -109,9 +109,26 @@ export function BirthdayCakeScene() {
       musicCueManager.swellVolume(0.85, 950);
     }
 
+    try {
+      const heartShape = confetti.shapeFromPath({
+        path: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+      });
+      confetti({
+        particleCount: 65,
+        spread: 92,
+        startVelocity: 42,
+        decay: 0.91,
+        scalar: 1.35,
+        ticks: 260,
+        shapes: [heartShape],
+        origin: { x: 0.5, y: 0.5 },
+        colors: ["#FF4D6D", "#FF758F", "#E9C77D", "#D9A6B7", "#FFF2E4"],
+      });
+    } catch {}
+
     confetti({
-      particleCount: 95,
-      spread: 92,
+      particleCount: 55,
+      spread: 95,
       startVelocity: 44,
       decay: 0.91,
       scalar: 1.05,
@@ -240,7 +257,7 @@ export function BirthdayCakeScene() {
       aria-label="Chapter 9: The Birthday Cake"
     >
       <Starfield density={75} speed={0.2} />
-      <CakeCelebration />
+      <CakeCelebration visible={stage === "candles" || stage === "wish" || stage === "celebration"} />
       <CandleSmoke active={blownOut} />
 
       {/* Ambient Warm Candlelight Pool */}

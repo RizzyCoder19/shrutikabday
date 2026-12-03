@@ -152,8 +152,8 @@ export const LITTLE_MOMENT_CONVERSATIONS: ChatConversation[] = [
     id: "story-vrat-mystery-reveal",
     part: 2,
     editorialLines: [
-      "Yaad hai pehle kaise baatein hoti thi?",
-      "Nahi yaad? Koi baat nahi, dikhata hoon.",
+      "Remember how effortlessly we used to talk back then?",
+      "You don't? nvm! I'll recreate them!",
     ],
     editorialSubtitle: "Moment 1 of 3 • The Vrat Question",
     statusBarTime: "4:19",
@@ -349,7 +349,9 @@ export const LITTLE_MOMENT_CONVERSATIONS: ChatConversation[] = [
   {
     id: "story-joyful-witty",
     part: 2,
-    editorialLines: ["Naam jaanne ke liye ₹100 ka offer bhi aaya tha."],
+    editorialLines: [
+      "Remember how effortlessly witty and full of life you were back then? Stay that way.",
+    ],
     editorialSubtitle: "Moment 2 of 3 • ₹100 Deal",
     statusBarTime: "4:00",
     batteryPct: 23,
@@ -421,7 +423,10 @@ export const LITTLE_MOMENT_CONVERSATIONS: ChatConversation[] = [
   {
     id: "story-final-nakhre",
     part: 2,
-    editorialLines: ["Aur haan, nakhre toh shuru se hi premium quality ke the tere."],
+    editorialLines: [
+      "Aur tere wo nakhre... ufff! alag hi level ke the.",
+      "jinpe me dil-o-jaan se fida hua karta tha",
+    ],
     editorialSubtitle: "Final Moment • The Nakhre",
     statusBarTime: "3:51",
     batteryPct: 25,

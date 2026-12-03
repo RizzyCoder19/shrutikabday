@@ -16,39 +16,17 @@ import { MemoryConstellationScene } from "@/components/scenes/MemoryConstellatio
 import { BirthdayCakeScene } from "@/components/scenes/BirthdayCakeScene";
 import { BirthdayLetterScene } from "@/components/scenes/BirthdayLetterScene";
 import { WrapUpScene } from "@/components/scenes/WrapUpScene";
+import { MemoryGalaxyScene } from "@/components/scenes/MemoryGalaxyScene";
 
-// Lazy load heavy Canvas/WebGL experiences
+// Lazy load heavy Canvas HeartTree experience
 const HeartTreeScene = lazy(() =>
   import("@/components/scenes/HeartTreeScene").then((m) => ({
     default: m.HeartTreeScene,
   }))
 );
 
-const MemoryGalaxyScene = lazy(() =>
-  import("@/components/scenes/MemoryGalaxyScene").then((m) => ({
-    default: m.MemoryGalaxyScene,
-  }))
-);
-
 function SceneLoader() {
-  return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "#04040a",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        color: "rgba(233, 199, 125, 0.7)",
-        fontFamily: "var(--font-serif)",
-        fontStyle: "italic",
-        fontSize: "1.1rem",
-      }}
-    >
-      Preparing...
-    </div>
-  );
+  return <div style={{ position: "fixed", inset: 0, backgroundColor: "#04040a" }} aria-hidden="true" />;
 }
 
 export function ExperienceOrchestrator() {
@@ -111,11 +89,7 @@ export function ExperienceOrchestrator() {
       case "WRAP_UP":
         return <WrapUpScene key="wrap-up" />;
       case "MEMORY_GALAXY":
-        return (
-          <Suspense fallback={<SceneLoader />}>
-            <MemoryGalaxyScene key="memory-galaxy" />
-          </Suspense>
-        );
+        return <MemoryGalaxyScene key="memory-galaxy" />;
       default:
         return <BlackIntroScene key="default-intro" />;
     }
